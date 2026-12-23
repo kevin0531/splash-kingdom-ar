@@ -91,8 +91,23 @@ export interface ProjectedPoint {
   angleRad: number;
 }
 
-const FOV_X = 76;
-const FOV_Y = 58;
+export const CROSSHAIR_Y_RATIO = 0.46;
+
+/**
+ * Aspect-ratio-aware FOV matching typical mobile cameras (~26-28mm focal length).
+ * Portrait phones have narrower horizontal FOV and taller vertical FOV.
+ */
+export function getCameraFov(width: number, height: number): { fovX: number; fovY: number } {
+  const aspect = width / Math.max(1, height);
+  if (aspect < 1) {
+    const fovY = 64;
+    const fovX = Math.max(42, Math.min(62, fovY * aspect * 1.25));
+    return { fovX, fovY };
+  }
+  const fovX = 68;
+  const fovY = Math.max(44, Math.min(62, fovX / aspect));
+  return { fovX, fovY };
+}
 
 export function projectSpherical(
   targetYaw: number,
@@ -101,17 +116,28 @@ export function projectSpherical(
   view: OrientationState,
   width: number,
   height: number,
+  bobOffsetPx = 0,
 ): ProjectedPoint {
+  const { fovX, fovY } = getCameraFov(width, height);
   const dyaw = normalizeAngleDelta(targetYaw - view.yaw);
   const dpitch = targetPitch - view.pitch;
 
-  const nx = dyaw / (FOV_X * 0.5);
-  const ny = -dpitch / (FOV_Y * 0.5);
+  const nx = dyaw / (fovX * 0.5);
+  const ny = -dpitch / (fovY * 0.5);
 
-  const x = width * 0.5 + nx * (width * 0.5);
-  const y = height * 0.5 + ny * (height * 0.5);
-  const scale = Math.max(0.45, Math.min(1.65, 2.6 / Math.max(1.2, dist)));
-  const visible = Math.abs(dyaw) < FOV_X * 0.62 && Math.abs(dpitch) < FOV_Y * 0.65;
+  const cx = width * 0.5;
+  const cy = height * CROSSHAIR_Y_RATIO;
+
+  const x = cx + nx * (width * 0.5);
+  const y = cy + ny * (height * 0.5) + bobOffsetPx;
+  const scale = Math.max(0.6, Math.min(1.55, 2.5 / Math.max(1.25, dist)));
+  const visible =
+    Math.abs(dyaw) < fovX * 0.62 &&
+    Math.abs(dpitch) < fovY * 0.62 &&
+    x > -70 &&
+    x < width + 70 &&
+    y > -70 &&
+    y < height + 70;
   const angleRad = Math.atan2(ny, nx);
 
   return { x, y, scale, visible, angleRad };
@@ -124,9 +150,8 @@ export function drawVirtualParkBackdrop(
   view: OrientationState,
   timeSec: number,
 ): void {
-  const horizonY = h * 0.56 + (view.pitch / 55) * (h * 0.32);
+  const horizonY = h * 0.56 + (view.pitch / 55) * (h * 0.34);
 
-  // Bright Mario daytime sky gradient
   const sky = ctx.createLinearGradient(0, 0, 0, Math.max(100, horizonY));
   sky.addColorStop(0, '#1D8CFF');
   sky.addColorStop(0.55, '#59C6FF');
@@ -134,15 +159,14 @@ export function drawVirtualParkBackdrop(
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
-  // Fluffy Mario clouds with cute eyes panning with yaw
   const yawOffset = (view.yaw / 360) * w * 3.2;
   for (let i = 0; i < 6; i++) {
-    const cx = (((i * 280 - yawOffset + timeSec * 10) % (w + 300)) + (w + 300)) % (w + 300) - 150;
+    const cx =
+      (((i * 280 - yawOffset + timeSec * 10) % (w + 300)) + (w + 300)) % (w + 300) - 150;
     const cy = horizonY * (0.22 + (i % 3) * 0.18);
     drawCloud(ctx, cx, cy, 0.72 + (i % 2) * 0.25);
   }
 
-  // Rolling Mario hills
   const hillColors = ['#5AE068', '#33C759', '#1FB24E'];
   hillColors.forEach((col, layer) => {
     const parallax = 0.5 + layer * 0.35;
@@ -156,7 +180,12 @@ export function drawVirtualParkBackdrop(
     for (let x = -hillW; x <= w + hillW * 2; x += hillW) {
       const px = x - (((shift % hillW) + hillW) % hillW);
       const peakH = 65 + layer * 24 + Math.sin(x * 0.02 + layer) * 16;
-      ctx.quadraticCurveTo(px + hillW * 0.5, horizonY - peakH + layer * 26, px + hillW, horizonY + layer * 26);
+      ctx.quadraticCurveTo(
+        px + hillW * 0.5,
+        horizonY - peakH + layer * 26,
+        px + hillW,
+        horizonY + layer * 26,
+      );
     }
     ctx.lineTo(w + 40, h);
     ctx.closePath();
@@ -164,16 +193,15 @@ export function drawVirtualParkBackdrop(
     ctx.stroke();
   });
 
-  // Ground sunlit meadow
   const ground = ctx.createLinearGradient(0, horizonY + 20, 0, h);
   ground.addColorStop(0, '#4EE374');
   ground.addColorStop(1, '#1BA64B');
   ctx.fillStyle = ground;
   ctx.fillRect(0, horizonY + 34, w, h - horizonY);
 
-  // Subtle decorative Mario green warp pipes in distance
   for (let i = 0; i < 3; i++) {
-    const px = (((i * 420 - yawOffset * 1.15) % (w + 360)) + (w + 360)) % (w + 360) - 180;
+    const px =
+      (((i * 420 - yawOffset * 1.15) % (w + 360)) + (w + 360)) % (w + 360) - 180;
     drawWarpPipe(ctx, px, horizonY + 52, 42, 62);
   }
 }
@@ -193,7 +221,6 @@ function drawCloud(ctx: CanvasRenderingContext2D, x: number, y: number, s: numbe
   ctx.fill();
   ctx.stroke();
 
-  // Cute Mario cloud eyes
   ctx.fillStyle = '#1B254B';
   ctx.beginPath();
   ctx.ellipse(-8, 2, 3.2, 6, 0, 0, Math.PI * 2);
@@ -206,17 +233,52 @@ function drawWarpPipe(ctx: CanvasRenderingContext2D, x: number, y: number, w: nu
   ctx.save();
   ctx.strokeStyle = '#1B254B';
   ctx.lineWidth = 3;
-  // Stem
   ctx.fillStyle = '#2BD968';
   ctx.fillRect(x - w * 0.42, y - h + 16, w * 0.84, h - 16);
   ctx.strokeRect(x - w * 0.42, y - h + 16, w * 0.84, h - 16);
-  // Highlight
   ctx.fillStyle = '#7BFF9E';
   ctx.fillRect(x - w * 0.3, y - h + 18, w * 0.14, h - 20);
-  // Lip
   ctx.fillStyle = '#2BD968';
   ctx.fillRect(x - w * 0.54, y - h, w * 1.08, 18);
   ctx.strokeRect(x - w * 0.54, y - h, w * 1.08, 18);
+  ctx.restore();
+}
+
+export function drawTargetLockRing(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  color: string,
+  label: string,
+  timeSec: number,
+): void {
+  const pulse = 1 + Math.sin(timeSec * 12) * 0.07;
+  const r = radius * pulse;
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3.5;
+  ctx.setLineDash([10, 7]);
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.font = '900 12px "Noto Sans TC", sans-serif';
+  const tw = Math.max(66, ctx.measureText(label).width + 18);
+  roundRectPath(ctx, -tw / 2, r + 8, tw, 22, 11);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = '#1B254B';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#1B254B';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, 0, r + 19);
   ctx.restore();
 }
 
@@ -224,31 +286,27 @@ export function drawQuestionBlock(
   ctx: CanvasRenderingContext2D,
   block: ArQuestionBlock,
   proj: ProjectedPoint,
-  timeSec: number,
+  _timeSec: number,
 ): void {
-  const bob = Math.sin(timeSec * 4 + block.bobPhase) * 8;
-  const size = 56 * proj.scale;
+  const size = 62 * proj.scale;
   const x = proj.x;
-  const y = proj.y + bob;
+  const y = proj.y;
 
   ctx.save();
   ctx.translate(x, y);
 
-  // Golden glow halo
-  const glow = ctx.createRadialGradient(0, 0, size * 0.2, 0, 0, size * 0.95);
-  glow.addColorStop(0, 'rgba(255, 224, 66, 0.55)');
+  const glow = ctx.createRadialGradient(0, 0, size * 0.2, 0, 0, size * 1.05);
+  glow.addColorStop(0, 'rgba(255, 224, 66, 0.65)');
   glow.addColorStop(1, 'rgba(255, 224, 66, 0)');
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(0, 0, size * 0.95, 0, Math.PI * 2);
+  ctx.arc(0, 0, size * 1.05, 0, Math.PI * 2);
   ctx.fill();
 
-  // Chunky 3D shadow
   roundRectPath(ctx, -size / 2, -size / 2 + 5, size, size, 12 * proj.scale);
   ctx.fillStyle = '#C97B00';
   ctx.fill();
 
-  // Main gold block
   roundRectPath(ctx, -size / 2, -size / 2, size, size, 12 * proj.scale);
   const grad = ctx.createLinearGradient(-size / 2, -size / 2, size / 2, size / 2);
   grad.addColorStop(0, '#FFE84D');
@@ -259,7 +317,6 @@ export function drawQuestionBlock(
   ctx.strokeStyle = '#1B254B';
   ctx.stroke();
 
-  // 4 corner bolts
   const boltOffset = size * 0.34;
   ctx.fillStyle = '#9C5700';
   for (const bx of [-boltOffset, boltOffset]) {
@@ -270,7 +327,6 @@ export function drawQuestionBlock(
     }
   }
 
-  // White "?" emblem
   ctx.font = `900 ${Math.round(size * 0.62)}px "Fredoka", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -280,15 +336,15 @@ export function drawQuestionBlock(
   ctx.fillStyle = '#FFFFFF';
   ctx.fillText('?', 0, 2);
 
-  // Preview pill beneath
   const spec = POWERUPS[block.powerUp];
-  ctx.font = `700 ${Math.max(10, Math.round(12 * proj.scale))}px "Noto Sans TC", sans-serif`;
-  const tag = `${spec.emoji} 射擊拿道具`;
-  ctx.fillStyle = 'rgba(27, 37, 75, 0.85)';
-  roundRectPath(ctx, -46 * proj.scale, size * 0.62, 92 * proj.scale, 20 * proj.scale, 10 * proj.scale);
+  ctx.font = `800 ${Math.max(11, Math.round(12 * proj.scale))}px "Noto Sans TC", sans-serif`;
+  const tag = `${spec.emoji} 點擊或射擊`;
+  const pillW = Math.max(96, ctx.measureText(tag).width + 18);
+  ctx.fillStyle = 'rgba(27, 37, 75, 0.88)';
+  roundRectPath(ctx, -pillW / 2, size * 0.62, pillW, 22 * proj.scale, 11 * proj.scale);
   ctx.fill();
   ctx.fillStyle = '#FFFBF0';
-  ctx.fillText(tag, 0, size * 0.62 + 10 * proj.scale);
+  ctx.fillText(tag, 0, size * 0.62 + 11 * proj.scale);
 
   ctx.restore();
 }
@@ -299,15 +355,13 @@ export function drawDrone(
   proj: ProjectedPoint,
   timeSec: number,
 ): void {
-  const bob = Math.sin(timeSec * 3.6 + drone.bobPhase) * 9;
-  const r = (drone.kind === 'boss' ? 56 : drone.kind === 'spiny' ? 35 : 31) * proj.scale;
+  const r = (drone.kind === 'boss' ? 58 : drone.kind === 'spiny' ? 37 : 34) * proj.scale;
   const x = proj.x;
-  const y = proj.y + bob;
+  const y = proj.y;
 
   ctx.save();
   ctx.translate(x, y);
 
-  // Spinning top propeller
   const bladeW = Math.max(10, Math.abs(Math.cos(timeSec * 22 + drone.bobPhase)) * r * 1.45);
   ctx.fillStyle = '#FFD400';
   ctx.strokeStyle = '#1B254B';
@@ -319,7 +373,6 @@ export function drawDrone(
   ctx.stroke();
 
   if (drone.kind === 'boss') {
-    // Bowser-inspired playful flying water-balloon airship!
     ctx.fillStyle = drone.hitFlash > 0 ? '#FFFFFF' : '#26B857';
     ctx.strokeStyle = '#1B254B';
     ctx.lineWidth = 4;
@@ -328,13 +381,11 @@ export function drawDrone(
     ctx.fill();
     ctx.stroke();
 
-    // Gold crown / rim
     ctx.fillStyle = '#FFD400';
     roundRectPath(ctx, -r * 0.72, -r * 0.92, r * 1.44, r * 0.34, 10);
     ctx.fill();
     ctx.stroke();
 
-    // Goofy cartoon eyes + eyebrows
     ctx.fillStyle = '#FFFFFF';
     ctx.beginPath();
     ctx.ellipse(-r * 0.3, -4, r * 0.22, r * 0.25, 0, 0, Math.PI * 2);
@@ -348,7 +399,6 @@ export function drawDrone(
     ctx.arc(r * 0.26, -2, r * 0.09, 0, Math.PI * 2);
     ctx.fill();
 
-    // Playful eyebrows
     ctx.strokeStyle = '#FF3B30';
     ctx.lineWidth = 5 * proj.scale;
     ctx.beginPath();
@@ -358,7 +408,6 @@ export function drawDrone(
     ctx.lineTo(r * 0.1, -r * 0.14);
     ctx.stroke();
 
-    // Water nozzle mouth
     ctx.fillStyle = '#2CA6FF';
     ctx.strokeStyle = '#1B254B';
     ctx.lineWidth = 3;
@@ -367,7 +416,6 @@ export function drawDrone(
     ctx.fill();
     ctx.stroke();
   } else {
-    // Bubble Scout / Spiny Floater Drone
     const mainColor =
       drone.hitFlash > 0
         ? '#FFFFFF'
@@ -382,13 +430,11 @@ export function drawDrone(
     ctx.fill();
     ctx.stroke();
 
-    // Glossy white highlight
     ctx.fillStyle = 'rgba(255,255,255,0.45)';
     ctx.beginPath();
     ctx.ellipse(-r * 0.36, -r * 0.36, r * 0.26, r * 0.15, -0.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Goggle visor + joyful eyes
     ctx.fillStyle = '#FFFBF0';
     ctx.beginPath();
     ctx.ellipse(0, 2, r * 0.64, r * 0.42, 0, 0, Math.PI * 2);
@@ -401,7 +447,6 @@ export function drawDrone(
     ctx.arc(r * 0.22, 1, r * 0.12, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cute rosy cheeks
     ctx.fillStyle = '#FF9EBB';
     ctx.beginPath();
     ctx.arc(-r * 0.42, 8 * proj.scale, r * 0.11, 0, Math.PI * 2);
@@ -409,7 +454,6 @@ export function drawDrone(
     ctx.fill();
   }
 
-  // Soak-meter bar above drone
   const barW = r * 1.9;
   const barH = 9 * proj.scale;
   const ratio = Math.max(0, drone.hp / drone.maxHp);
@@ -417,7 +461,14 @@ export function drawDrone(
   ctx.fillStyle = '#1B254B';
   ctx.fill();
   if (ratio > 0) {
-    roundRectPath(ctx, -barW / 2 + 2, -r - 28 * proj.scale + 2, (barW - 4) * ratio, barH - 4, 4);
+    roundRectPath(
+      ctx,
+      -barW / 2 + 2,
+      -r - 28 * proj.scale + 2,
+      (barW - 4) * ratio,
+      barH - 4,
+      4,
+    );
     ctx.fillStyle = drone.kind === 'boss' ? '#FFD400' : '#38BDF8';
     ctx.fill();
   }
@@ -431,12 +482,10 @@ export function drawBotPuppet(
   puppet: ArBotPuppet,
   proj: ProjectedPoint,
   isTeammate: boolean,
-  timeSec: number,
 ): void {
-  const bob = Math.sin(timeSec * 3.4 + puppet.bobPhase) * 8;
-  const r = 38 * proj.scale;
+  const r = 40 * proj.scale;
   const x = proj.x;
-  const y = proj.y + bob;
+  const y = proj.y;
   const now = Date.now();
   const isSoaked = bot.soakedUntil > now;
 
@@ -444,7 +493,6 @@ export function drawBotPuppet(
   ctx.translate(x, y);
   ctx.globalAlpha = isSoaked ? 0.45 : 1;
 
-  // Shirt-colored cartoon balloon body
   ctx.fillStyle = puppet.hitFlash > 0 ? '#FFFFFF' : bot.outfit.hex;
   ctx.strokeStyle = isTeammate ? '#2BD968' : '#1B254B';
   ctx.lineWidth = Math.max(3, 4 * proj.scale);
@@ -453,7 +501,6 @@ export function drawBotPuppet(
   ctx.fill();
   ctx.stroke();
 
-  // Inner cream badge + emoji avatar
   ctx.fillStyle = '#FFFBF0';
   ctx.beginPath();
   ctx.arc(0, 0, r * 0.68, 0, Math.PI * 2);
@@ -464,7 +511,6 @@ export function drawBotPuppet(
   ctx.textBaseline = 'middle';
   ctx.fillText(isSoaked ? '🐥' : bot.avatar, 0, 2);
 
-  // Name + hearts pill
   const label = isSoaked
     ? `${bot.name}（擦乾中）`
     : isTeammate
@@ -500,7 +546,6 @@ export function drawRealPersonTarget(
   ctx.lineWidth = 4;
   const corner = Math.min(26, bw * 0.25, bh * 0.25);
 
-  // Corner AR lock-on brackets
   const corners: [number, number, number, number][] = [
     [x, y, 1, 1],
     [x + bw, y, -1, 1],
@@ -515,7 +560,6 @@ export function drawRealPersonTarget(
     ctx.stroke();
   }
 
-  // Nameplate over detected real person
   const label = target.isTeammate
     ? `🛡️ 隊友 ${target.player.name}`
     : isSoaked
@@ -572,10 +616,14 @@ export function drawOffscreenRadarArrow(
   w: number,
   h: number,
 ): void {
-  const padX = w * 0.41;
-  const padY = h * 0.36;
-  const x = w * 0.5 + Math.cos(angleRad) * padX;
-  const y = h * 0.5 + Math.sin(angleRad) * padY;
+  const cx = w * 0.5;
+  const cy = h * CROSSHAIR_Y_RATIO;
+  const rawX = cx + Math.cos(angleRad) * (w * 0.43);
+  const rawY = cy + Math.sin(angleRad) * (h * 0.34);
+
+  // Clamp cleanly inside safe HUD viewport margins
+  const x = Math.max(36, Math.min(w - 36, rawX));
+  const y = Math.max(122, Math.min(h - 154, rawY));
 
   ctx.save();
   ctx.translate(x, y);
@@ -584,7 +632,7 @@ export function drawOffscreenRadarArrow(
   ctx.strokeStyle = '#1B254B';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.arc(0, 0, 18, 0, Math.PI * 2);
+  ctx.arc(0, 0, 19, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
@@ -593,13 +641,12 @@ export function drawOffscreenRadarArrow(
   ctx.textBaseline = 'middle';
   ctx.fillText(emoji, 0, 1);
 
-  // Directional pointer triangle outside circle
   ctx.rotate(angleRad);
   ctx.fillStyle = '#FFD400';
   ctx.beginPath();
-  ctx.moveTo(27, 0);
-  ctx.lineTo(18, -7);
-  ctx.lineTo(18, 7);
+  ctx.moveTo(28, 0);
+  ctx.lineTo(19, -7);
+  ctx.lineTo(19, 7);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
@@ -630,16 +677,13 @@ export function drawWaterBlaster(
   ctx.strokeStyle = '#1B254B';
   ctx.lineWidth = 4;
 
-  // Water tank dome on top of blaster
   ctx.fillStyle = 'rgba(115, 224, 255, 0.88)';
   ctx.beginPath();
   ctx.ellipse(0, -68, 28, 22, 0, Math.PI, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  // Barrel silhouette depends on blaster
   if (blasterId === 'pipe-cannon') {
-    // Wide Mario green warp-pipe cannon barrel!
     ctx.fillStyle = mainFill;
     roundRectPath(ctx, -38, -92, 76, 86, 16);
     ctx.fill();
@@ -650,7 +694,6 @@ export function drawWaterBlaster(
     ctx.fill();
     ctx.stroke();
   } else if (blasterId === 'bubble-rapid') {
-    // Twin bubble-ring barrels
     ctx.fillStyle = mainFill;
     roundRectPath(ctx, -34, -84, 68, 80, 22);
     ctx.fill();
@@ -663,7 +706,6 @@ export function drawWaterBlaster(
     ctx.fill();
     ctx.stroke();
   } else {
-    // Classic Mario Hydro Blaster
     ctx.fillStyle = mainFill;
     roundRectPath(ctx, -32, -88, 64, 86, 20);
     ctx.fill();
@@ -675,7 +717,6 @@ export function drawWaterBlaster(
     ctx.stroke();
   }
 
-  // Glossy stripe
   ctx.fillStyle = 'rgba(255,255,255,0.45)';
   roundRectPath(ctx, -20, -76, 10, 44, 5);
   ctx.fill();
@@ -704,7 +745,6 @@ export function drawWaterStream(
     ? `hsl(${(timeSec * 360 + t * 180) % 360}, 95%, 60%)`
     : stream.color;
 
-  // Outer vivid jet
   ctx.strokeStyle = strokeCol;
   ctx.lineWidth = stream.thick * (1 - t * 0.45);
   ctx.beginPath();
@@ -712,7 +752,6 @@ export function drawWaterStream(
   ctx.quadraticCurveTo(ctrlX, ctrlY, stream.targetX, stream.targetY);
   ctx.stroke();
 
-  // Inner glossy white core
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
   ctx.lineWidth = Math.max(2, stream.thick * 0.36 * (1 - t * 0.5));
   ctx.beginPath();
@@ -731,9 +770,9 @@ export function drawCrosshair(
   timeSec: number,
 ): void {
   const cx = w * 0.5;
-  const cy = h * 0.46;
+  const cy = h * CROSSHAIR_Y_RATIO;
   const pulse = locked !== 'none' ? 1 + Math.sin(timeSec * 14) * 0.08 : 1;
-  const r = 28 * pulse;
+  const r = 30 * pulse;
 
   const col =
     locked === 'enemy'
@@ -759,7 +798,6 @@ export function drawCrosshair(
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Four friendly water-drop ticks
   for (let i = 0; i < 4; i++) {
     ctx.rotate(Math.PI / 2);
     ctx.beginPath();
@@ -768,7 +806,6 @@ export function drawCrosshair(
     ctx.stroke();
   }
 
-  // Center droplet dot
   ctx.fillStyle = col;
   ctx.beginPath();
   ctx.arc(0, 0, 4.5, 0, Math.PI * 2);

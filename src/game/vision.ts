@@ -173,11 +173,14 @@ export class VisionEngine {
 
   /**
    * Run non-blocking detection pass on current camera video frame.
+   * Mirrors the exact CSS `object-fit: cover` crop so bounding boxes align 1:1 on portrait phones.
    */
   public async detectFrame(
     video: HTMLVideoElement | null,
     otherPlayers: PlayerState[],
     myTeam: string,
+    displayW = 0,
+    displayH = 0,
   ): Promise<DetectedRealTarget[]> {
     if (!video || video.readyState < 2 || !video.videoWidth || !this.offCtx || this.busy) {
       return this.lastTargets;
@@ -192,7 +195,27 @@ export class VisionEngine {
     try {
       const w = this.offscreen.width;
       const h = this.offscreen.height;
-      this.offCtx.drawImage(video, 0, 0, w, h);
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+
+      // Compute exact object-fit: cover crop rectangle
+      let sx = 0;
+      let sy = 0;
+      let sw = vw;
+      let sh = vh;
+      if (displayW > 0 && displayH > 0) {
+        const videoAspect = vw / vh;
+        const viewAspect = displayW / displayH;
+        if (videoAspect > viewAspect) {
+          sw = vh * viewAspect;
+          sx = (vw - sw) * 0.5;
+        } else if (videoAspect < viewAspect) {
+          sh = vw / viewAspect;
+          sy = (vh - sh) * 0.5;
+        }
+      }
+
+      this.offCtx.drawImage(video, sx, sy, sw, sh, 0, 0, w, h);
 
       if (this.model) {
         const predictions = await this.model.detect(this.offscreen, 6, 0.42);

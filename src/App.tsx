@@ -28,6 +28,7 @@ import { OutfitScannerModal } from './components/OutfitScannerModal';
 import { SummaryModal } from './components/SummaryModal';
 import { arcadeAudio } from './game/audio';
 import { ConnectionStatus, MultiplayerClient } from './game/multiplayer';
+import { requestMotionPermissions } from './game/sensors';
 import { PlayerProfile, loadProfile, saveProfile } from './game/storage';
 
 type ScreenState = 'home' | 'lobby' | 'arena';
@@ -132,6 +133,8 @@ export function App() {
   const handleStartSolo = () => {
     arcadeAudio.unlock();
     arcadeAudio.playCoin();
+    // Trigger iOS gyro permission directly inside user click gesture!
+    void requestMotionPermissions();
     setActiveMode('solo');
     setRoom(null);
     setSummary(null);
@@ -276,7 +279,11 @@ export function App() {
             onSwitchTeam={(team: TeamId) => mpRef.current?.send({ type: 'update_player', team })}
             onFillBots={() => mpRef.current?.send({ type: 'fill_bots' })}
             onRemoveBots={() => mpRef.current?.send({ type: 'remove_bots' })}
-            onStartMatch={() => mpRef.current?.send({ type: 'start_match' })}
+            onStartMatch={() => {
+              arcadeAudio.unlock();
+              void requestMotionPermissions();
+              mpRef.current?.send({ type: 'start_match' });
+            }}
             onOpenScanner={() => setShowScanner(true)}
             onLeave={handleLeaveLobby}
           />
