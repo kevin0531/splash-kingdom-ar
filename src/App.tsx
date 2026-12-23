@@ -14,7 +14,10 @@ import {
   AVATAR_CHOICES,
   BLASTERS,
   BlasterId,
+  DEFAULT_MATCH_DURATION_SEC,
+  DURATION_OPTIONS,
   GameMode,
+  MatchDurationSec,
   OutfitColor,
   PowerUpType,
   RoomSnapshot,
@@ -37,6 +40,9 @@ export function App() {
   const [profile, setProfile] = useState<PlayerProfile>(() => loadProfile());
   const [screen, setScreen] = useState<ScreenState>('home');
   const [activeMode, setActiveMode] = useState<GameMode>('solo');
+  const [matchDurationSec, setMatchDurationSec] = useState<MatchDurationSec>(
+    DEFAULT_MATCH_DURATION_SEC,
+  );
   const [joinCodeInput, setJoinCodeInput] = useState(() => {
     const params = new URLSearchParams(window.location.search);
     return (params.get('room') || '').toUpperCase().slice(0, 6);
@@ -241,6 +247,7 @@ export function App() {
     return (
       <ArArena
         mode={activeMode}
+        durationSec={room?.durationSec || matchDurationSec}
         profile={profile}
         room={room}
         myPlayerId={myPlayerId}
@@ -277,6 +284,7 @@ export function App() {
             room={room}
             myPlayerId={myPlayerId}
             onSwitchTeam={(team: TeamId) => mpRef.current?.send({ type: 'update_player', team })}
+            onSetDuration={(sec: number) => mpRef.current?.send({ type: 'set_duration', durationSec: sec })}
             onFillBots={() => mpRef.current?.send({ type: 'fill_bots' })}
             onRemoveBots={() => mpRef.current?.send({ type: 'remove_bots' })}
             onStartMatch={() => {
@@ -376,11 +384,23 @@ export function App() {
               <article className="mario-card mode-card mode-solo">
                 <div className="mode-icon">🚁</div>
                 <div className="mode-body">
-                  <span className="mode-tag">單人挑戰</span>
+                  <span className="mode-tag">單人 3 波極速挑戰</span>
                   <h3>單人打無人機</h3>
                   <p>
-                    360° 擊落發條泡泡無人機與飛行船 Boss，打破空中「?」方塊拿無敵彩虹星！
+                    限時 {matchDurationSec} 秒擊退 3 波無人機與飛行船 Boss，打破空中「?」方塊拿無敵星！
                   </p>
+                  <div className="duration-pills compact" role="group" aria-label="單人對局時長">
+                    {DURATION_OPTIONS.map((sec) => (
+                      <button
+                        key={sec}
+                        type="button"
+                        className={`duration-pill ${matchDurationSec === sec ? 'active' : ''}`}
+                        onClick={() => setMatchDurationSec(sec)}
+                      >
+                        ⏱️ {sec} 秒
+                      </button>
+                    ))}
+                  </div>
                   {profile.bestWave > 0 && (
                     <div className="record-line">
                       <Trophy size={14} /> 最高紀錄：第 {profile.bestWave} 波 ・ {profile.bestSoloScore} 分

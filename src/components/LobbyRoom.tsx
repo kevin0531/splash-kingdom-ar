@@ -10,12 +10,18 @@ import {
   Shirt,
   Users,
 } from 'lucide-react';
-import { BLASTERS, RoomSnapshot, TeamId } from '../../shared/protocol';
+import {
+  BLASTERS,
+  DURATION_OPTIONS,
+  RoomSnapshot,
+  TeamId,
+} from '../../shared/protocol';
 
 interface LobbyRoomProps {
   room: RoomSnapshot;
   myPlayerId: string;
   onSwitchTeam: (team: TeamId) => void;
+  onSetDuration: (sec: number) => void;
   onFillBots: () => void;
   onRemoveBots: () => void;
   onStartMatch: () => void;
@@ -27,6 +33,7 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
   room,
   myPlayerId,
   onSwitchTeam,
+  onSetDuration,
   onFillBots,
   onRemoveBots,
   onStartMatch,
@@ -143,6 +150,27 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
           </div>
         </div>
       )}
+
+      {/* Match Duration Selector */}
+      <div className="mario-card duration-bar">
+        <div className="duration-bar-label">
+          <strong>⏱️ 本局遊戲時間：{room.durationSec} 秒</strong>
+          <span>{isHost ? '房主可自選節奏，預設 60 秒極速對決' : '由房主設定本局時長'}</span>
+        </div>
+        <div className="duration-pills" role="group" aria-label="對戰時長">
+          {DURATION_OPTIONS.map((sec) => (
+            <button
+              key={sec}
+              type="button"
+              disabled={!isHost}
+              className={`duration-pill ${room.durationSec === sec ? 'active' : ''}`}
+              onClick={() => onSetDuration(sec)}
+            >
+              {sec} 秒
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* Outfit scan reminder bar */}
       <div className="mario-card outfit-bar">

@@ -24,9 +24,9 @@ import {
   sanitizeTeam,
 } from '../shared/sanitize.ts';
 
-const MATCH_DURATION_SEC = 120;
-const MAX_HEARTS = 4;
-const SOAKED_RESPAWN_MS = 4000;
+const MATCH_DURATION_SEC = 60;
+const MAX_HEARTS = 3;
+const SOAKED_RESPAWN_MS = 3000;
 const STAR_DURATION_MS = 8000;
 const MAX_ROOMS = 120;
 const MAX_WS_PAYLOAD_BYTES = 8192;
@@ -497,6 +497,16 @@ export function attachSplashMultiplayer(httpServer: http.Server): {
             }
           }
           broadcastRoom(room);
+          break;
+        }
+        case 'set_duration': {
+          if (room.hostId !== playerId || room.status === 'playing') return;
+          const allowed = [45, 60, 90];
+          if (allowed.includes(msg.durationSec)) {
+            room.durationSec = msg.durationSec;
+            room.remainingSec = msg.durationSec;
+            broadcastRoom(room);
+          }
           break;
         }
         case 'fill_bots': {

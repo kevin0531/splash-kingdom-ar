@@ -132,6 +132,39 @@ class ArcadeAudioEngine {
     this.tone(420, 190, 0.24, 'triangle', 0.12, 0.14);
   }
 
+  public playGotHit(): void {
+    if (this.muted) return;
+    this.unlock();
+    if (!this.ctx) return;
+
+    // Distinct wet water-balloon "SPLASH-BLOOP!" impact sound
+    this.tone(320, 120, 0.19, 'sawtooth', 0.16, 0);
+    this.tone(540, 210, 0.22, 'sine', 0.2, 0.03);
+
+    const bufferSize = Math.floor(this.ctx.sampleRate * 0.18);
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.4);
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1800, this.ctx.currentTime);
+    filter.frequency.exponentialRampToValueAtTime(320, this.ctx.currentTime + 0.18);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.24, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.18);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    noise.start();
+  }
+
   public playStarJingle(): void {
     const seq = [587.3, 587.3, 659.25, 783.99, 880, 1046.5, 1174.66];
     seq.forEach((n, i) => {

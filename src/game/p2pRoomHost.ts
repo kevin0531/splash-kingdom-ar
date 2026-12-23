@@ -21,9 +21,9 @@ import {
   sanitizeTeam,
 } from '../../shared/sanitize';
 
-const MATCH_DURATION_SEC = 120;
-const MAX_HEARTS = 4;
-const SOAKED_RESPAWN_MS = 4000;
+const MATCH_DURATION_SEC = 60;
+const MAX_HEARTS = 3;
+const SOAKED_RESPAWN_MS = 3000;
 const STAR_DURATION_MS = 8000;
 const PEER_PREFIX = 'sk-ar-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -396,6 +396,16 @@ export class P2pMultiplayerEngine {
           }
         }
         this.broadcastRoom();
+        break;
+      }
+
+      case 'set_duration': {
+        if (actorId !== room.hostId || room.status === 'playing') return;
+        if ([45, 60, 90].includes(msg.durationSec)) {
+          room.durationSec = msg.durationSec;
+          room.remainingSec = msg.durationSec;
+          this.broadcastRoom();
+        }
         break;
       }
 

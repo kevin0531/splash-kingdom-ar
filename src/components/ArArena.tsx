@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import {
   BLASTERS,
+  DEFAULT_MAX_HEARTS,
   GameMode,
   POWERUPS,
   PowerUpType,
@@ -23,12 +24,14 @@ import {
   CROSSHAIR_Y_RATIO,
   FloatingPopText,
   IncomingBalloon,
+  LensDroplet,
   SplashParticle,
   WaterStream,
   drawBotPuppet,
   drawCrosshair,
   drawDrone,
   drawIncomingBalloon,
+  drawLensDroplets,
   drawOffscreenRadarArrow,
   drawQuestionBlock,
   drawRealPersonTarget,
@@ -53,6 +56,7 @@ export interface MatchSummaryData {
   score: number;
   soaks: number;
   waveReached: number;
+  soloVictory?: boolean;
   coinsEarned: number;
   shotsFired: number;
   shotsHit: number;
@@ -70,6 +74,7 @@ interface SoapBubbleOverlay {
 
 interface ArArenaProps {
   mode: GameMode;
+  durationSec: number;
   profile: PlayerProfile;
   room: RoomSnapshot | null;
   myPlayerId: string;
@@ -109,6 +114,7 @@ function randomId(prefix: string): string {
 
 export const ArArena: React.FC<ArArenaProps> = ({
   mode,
+  durationSec,
   profile,
   room,
   myPlayerId,
@@ -120,6 +126,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
   onToggleMute,
   muted,
 }) => {
+  const SOLO_TOTAL_WAVES = 3;
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const sensorRef = useRef<ArSensorController | null>(null);
@@ -132,14 +139,18 @@ export const ArArena: React.FC<ArArenaProps> = ({
   const [visionStatus, setVisionStatus] = useState<VisionStatus>('idle');
 
   const [pressure, setPressure] = useState(100);
-  const [soloHearts, setSoloHearts] = useState(4);
+  const [soloHearts, setSoloHearts] = useState(DEFAULT_MAX_HEARTS);
   const [soloShield, setSoloShield] = useState(0);
   const [soloWave, setSoloWave] = useState(1);
+  const [soloRemainingSec, setSoloRemainingSec] = useState(durationSec);
   const [soloScore, setSoloScore] = useState(0);
   const [soloSoaks, setSoloSoaks] = useState(0);
   const [starRemainingSec, setStarRemainingSec] = useState(0);
   const [heldPowerUp, setHeldPowerUp] = useState<PowerUpType | null>('bubble-shield');
   const [splashFlash, setSplashFlash] = useState(0);
+  const [hitShake, setHitShake] = useState(false);
+  const [heartHitPulse, setHeartHitPulse] = useState(false);
+  const [impactCallout, setImpactCallout] = useState<{ text: string; tone: 'hit' | 'shield' | 'star' } | null>(null);
   const [bannerMsg, setBannerMsg] = useState<string | null>(
     mode === 'solo'
       ? '🚁 無人機就在前方！轉動手機瞄準，或直接點畫面上的無人機／方塊噴水！'
@@ -160,15 +171,17 @@ export const ArArena: React.FC<ArArenaProps> = ({
     balloons: [] as IncomingBalloon[],
     streams: [] as WaterStream[],
     particles: [] as SplashParticle[],
+    lensDroplets: [] as LensDroplet[],
     popTexts: [] as FloatingPopText[],
     realTargets: [] as DetectedRealTarget[],
     pressure: 100,
     recoil: 0,
     lastShotAt: 0,
-    soloHearts: 4,
+    soloHearts: DEFAULT_MAX_HEARTS,
     soloShield: 0,
     soloStarUntil: 0,
     soloWave: 1,
+    soloRemainingSec: durationSec,
     soloScore: 0,
     soloSoaks: 0,
     shotsFired: 0,
@@ -185,38 +198,144 @@ export const ArArena: React.FC<ArArenaProps> = ({
     setBannerMsg(text);
   }, []);
 
+  const hitTimersRef = useRef<{ shake?: number; heart?: number; callout?: number }>({});
+
+  useEffect(() => {
+    const timers = hitTimersRef.current;
+    return () => {
+      if (timers.shake) window.clearTimeout(timers.shake);
+      if (timers.heart) window.clearTimeout(timers.heart);
+      if (timers.callout) window.clearTimeout(timers.callout);
+    };
+  }, []);
+
+  // Juicy, unmistakable Mario-style water-splash hit feedback (zero violence!)
+  const triggerHitFeedback = useCallback(
+    (kind: 'hit' | 'soaked' | 'shield' | 'star', customText?: string) => {
+      const sim = simRef.current;
+      const canvas = canvasRef.current;
+      const w = canvas?.clientWidth || window.innerWidth;
+      const h = canvas?.clientHeight || window.innerHeight;
+      const timers = hitTimersRef.current;
+
+      if (kind === 'shield') {
+        arcadeAudio.playShieldBlock();
+        setImpactCallout({ text: customText || '🫧 泡泡護盾彈開水花！', tone: 'shield' });
+        if (timers.callout) window.clearTimeout(timers.callout);
+        timers.callout = window.setTimeout(() => setImpactCallout(null), 950);
+        return;
+      }
+
+      if (kind === 'star') {
+        arcadeAudio.playStarJingle();
+        setImpactCallout({ text: customText || '⭐ 無敵彩虹星反彈！', tone: 'star' });
+        if (timers.callout) window.clearTimeout(timers.callout);
+        timers.callout = window.setTimeout(() => setImpactCallout(null), 950);
+        return;
+      }
+
+      // 1) Distinct wet splash audio
+      if (kind === 'soaked') {
+        arcadeAudio.playSoaked();
+      } else {
+        arcadeAudio.playGotHit();
+      }
+
+      // 2) Tactile phone vibration (Android / supported mobile browsers)
+      try {
+        navigator.vibrate?.(kind === 'soaked' ? [90, 40, 140, 40, 100] : [70, 30, 90]);
+      } catch {
+        // ignore unsupported vibrate
+      }
+
+      // 3) Screen shake + bright cyan water border flash + HUD heart bounce
+      setSplashFlash(1);
+      setHitShake(false);
+      requestAnimationFrame(() => setHitShake(true));
+      setHeartHitPulse(true);
+      if (timers.shake) window.clearTimeout(timers.shake);
+      if (timers.heart) window.clearTimeout(timers.heart);
+      timers.shake = window.setTimeout(() => setHitShake(false), 360);
+      timers.heart = window.setTimeout(() => setHeartHitPulse(false), 520);
+
+      // 4) Center comic impact badge
+      setImpactCallout({
+        text: customText || (kind === 'soaked' ? '🐥 變成落湯雞！' : '💦 潑到了！ -1 ❤️'),
+        tone: 'hit',
+      });
+      if (timers.callout) window.clearTimeout(timers.callout);
+      timers.callout = window.setTimeout(() => setImpactCallout(null), 1050);
+
+      // 5) Spawn 12 glossy water splats running down the camera lens!
+      const dropletCount = kind === 'soaked' ? 18 : 12;
+      const tints = [
+        'rgba(56, 189, 248, 0.85)',
+        'rgba(44, 166, 255, 0.82)',
+        'rgba(125, 249, 255, 0.84)',
+      ];
+      for (let i = 0; i < dropletCount; i++) {
+        sim.lensDroplets.push({
+          x: w * (0.08 + Math.random() * 0.84),
+          y: h * (0.14 + Math.random() * 0.58),
+          r: 12 + Math.random() * 20,
+          vy: 38 + Math.random() * 68,
+          trailLen: 0,
+          life: 1.45 + Math.random() * 0.55,
+          maxLife: 2.0,
+          tint: tints[i % tints.length],
+        });
+      }
+
+      // Also burst sparkling edge water drops inward
+      for (let i = 0; i < 16; i++) {
+        const ang = (Math.PI * 2 * i) / 16 + Math.random() * 0.25;
+        sim.particles.push({
+          x: w * 0.5 + Math.cos(ang) * (w * 0.42),
+          y: h * 0.46 + Math.sin(ang) * (h * 0.36),
+          vx: -Math.cos(ang) * (140 + Math.random() * 140),
+          vy: -Math.sin(ang) * (140 + Math.random() * 140),
+          r: 6 + Math.random() * 7,
+          color: i % 2 === 0 ? '#38BDF8' : '#FFFFFF',
+          life: 0.48,
+          maxLife: 0.48,
+          kind: 'drop',
+        });
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     if (!bannerMsg) return;
     const t = window.setTimeout(() => setBannerMsg(null), 3500);
     return () => window.clearTimeout(t);
   }, [bannerMsg]);
 
-  // Spawn drones comfortably in front & flanking the player's current facing direction
+  // Spawn snappy 3-wave Solo progression (45-60s quick party match!)
   const spawnSoloWave = useCallback(
     (waveNum: number) => {
       const view = sensorRef.current?.getState() || { yaw: 0, pitch: 0 };
       const drones: ArDrone[] = [];
-      const isBossWave = waveNum % 3 === 0;
-      const count = isBossWave ? 2 + Math.floor(waveNum / 3) : Math.min(6, 2 + waveNum);
+      const isBossWave = waveNum >= SOLO_TOTAL_WAVES;
+      const count = isBossWave ? 2 : waveNum === 1 ? 3 : 4;
 
-      // First two drones spawn directly in front so player sees targets immediately!
-      const frontOffsets = [-12, 14, -36, 38, -62, 64];
+      const frontOffsets = [-12, 14, -34, 36];
 
       for (let i = 0; i < count; i++) {
-        const offset = frontOffsets[i % frontOffsets.length] + (Math.random() * 10 - 5);
-        const isSpiny = waveNum >= 2 && i % 3 === 1;
+        const offset = frontOffsets[i % frontOffsets.length] + (Math.random() * 8 - 4);
+        const isSpiny = waveNum >= 2 && i % 2 === 1;
         drones.push({
           id: randomId('dr'),
           kind: isSpiny ? 'spiny' : 'scout',
           yaw: normalizeAngleDelta(view.yaw + offset),
           pitch: Math.max(-14, Math.min(18, view.pitch + (Math.random() * 14 - 5))),
-          dist: 1.9 + Math.random() * 0.9,
-          yawSpeed: (i % 2 === 0 ? 1 : -1) * Math.min(18, 7.5 + waveNum * 1.4),
+          dist: 1.9 + Math.random() * 0.85,
+          yawSpeed: (i % 2 === 0 ? 1 : -1) * Math.min(16, 7.5 + waveNum * 1.5),
           bobPhase: Math.random() * Math.PI * 2,
-          hp: isSpiny ? 3 : 2,
-          maxHp: isSpiny ? 3 : 2,
+          hp: isSpiny ? 2 : 2,
+          maxHp: 2,
           hitFlash: 0,
-          fireCooldown: 3.2 + Math.random() * 3.0,
+          fireCooldown: 2.2 + Math.random() * 2.2,
         });
       }
 
@@ -226,17 +345,17 @@ export const ArArena: React.FC<ArArenaProps> = ({
           kind: 'boss',
           yaw: view.yaw,
           pitch: Math.max(-6, Math.min(14, view.pitch + 6)),
-          dist: 2.3,
-          yawSpeed: 8 + waveNum * 0.8,
+          dist: 2.2,
+          yawSpeed: 9,
           bobPhase: 0,
-          hp: 8 + waveNum * 2,
-          maxHp: 8 + waveNum * 2,
+          hp: 7,
+          maxHp: 7,
           hitFlash: 0,
-          fireCooldown: 2.6,
+          fireCooldown: 2.0,
         });
-        showBanner(`👑 第 ${waveNum} 波：巨大泡泡飛行船 Boss 出現在正前方！`);
+        showBanner(`👑 最終波（第 ${waveNum}/${SOLO_TOTAL_WAVES} 波）：擊落飛行船 Boss 立即通關！`);
       } else {
-        showBanner(`🚁 第 ${waveNum} 波無人機群就在前方！瞄準或直接點牠們！`);
+        showBanner(`🚁 第 ${waveNum}/${SOLO_TOTAL_WAVES} 波無人機群出動！`);
       }
 
       simRef.current.drones = drones;
@@ -402,24 +521,45 @@ export const ArArena: React.FC<ArArenaProps> = ({
     return () => window.clearInterval(interval);
   }, [mode, cameraActive, useVirtualBackdrop, myPlayerId]);
 
+  // Solo mode match countdown timer so rounds never drag on!
+  useEffect(() => {
+    if (mode !== 'solo') return;
+    const t = window.setInterval(() => {
+      const sim = simRef.current;
+      if (sim.finished) return;
+      sim.soloRemainingSec = Math.max(0, sim.soloRemainingSec - 1);
+      setSoloRemainingSec(sim.soloRemainingSec);
+      if (sim.soloRemainingSec <= 0) {
+        sim.finished = true;
+        arcadeAudio.playVictory();
+        onExit({
+          mode: 'solo',
+          score: sim.soloScore,
+          soaks: sim.soloSoaks,
+          waveReached: sim.soloWave,
+          soloVictory: false,
+          coinsEarned: Math.max(12, Math.round(sim.soloScore / 14) + sim.soloWave * 8),
+          shotsFired: sim.shotsFired,
+          shotsHit: sim.shotsHit,
+        });
+      }
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [mode, onExit]);
+
   useEffect(() => {
     if (!lastIncomingHit) return;
     if (lastIncomingHit.blockedByStar) {
-      arcadeAudio.playStarJingle();
-      showBanner(`⭐ 無敵彩虹星彈開了 ${lastIncomingHit.fromName} 的水柱！`);
+      triggerHitFeedback('star', `⭐ 無敵彈開 ${lastIncomingHit.fromName}！`);
     } else if (lastIncomingHit.blockedByShield) {
-      arcadeAudio.playShieldBlock();
-      showBanner(`🫧 泡泡護盾擋住了 ${lastIncomingHit.fromName} 的水花！`);
+      triggerHitFeedback('shield', `🫧 護盾擋住 ${lastIncomingHit.fromName}！`);
     } else if (lastIncomingHit.soaked) {
-      arcadeAudio.playSoaked();
-      setSplashFlash(1);
-      showBanner(`🐥 被 ${lastIncomingHit.fromName} 噴成落湯雞！擦乾 4 秒後復活！`);
+      triggerHitFeedback('soaked', `🐥 被 ${lastIncomingHit.fromName} 噴成落湯雞！`);
+      showBanner(`🐥 被 ${lastIncomingHit.fromName} 噴成落湯雞！擦乾 3 秒後復活！`);
     } else {
-      arcadeAudio.playSplashHit(false);
-      setSplashFlash(0.8);
-      showBanner(`💦 被 ${lastIncomingHit.fromName} 噴到了！快躲開！`);
+      triggerHitFeedback('hit', `💦 被 ${lastIncomingHit.fromName} 潑到了！ -1 ❤️`);
     }
-  }, [lastIncomingHit, showBanner]);
+  }, [lastIncomingHit, showBanner, triggerHitFeedback]);
 
   useEffect(() => {
     if (!lastSoapAttack) return;
@@ -775,7 +915,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
       sim.pressure = 100;
       setPressure(100);
       if (mode === 'solo') {
-        sim.soloHearts = Math.min(4, sim.soloHearts + 1);
+        sim.soloHearts = Math.min(DEFAULT_MAX_HEARTS, sim.soloHearts + 1);
         setSoloHearts(sim.soloHearts);
       } else {
         onUseMultiplayerPowerUp(item);
@@ -915,7 +1055,24 @@ export const ArArena: React.FC<ArArenaProps> = ({
       // Solo Mode simulation & drawing
       if (mode === 'solo' && !sim.finished) {
         if (sim.drones.length === 0) {
-          spawnSoloWave(sim.soloWave + 1);
+          if (sim.soloWave >= SOLO_TOTAL_WAVES) {
+            sim.finished = true;
+            sim.soloScore += 200;
+            setSoloScore(sim.soloScore);
+            arcadeAudio.playVictory();
+            onExit({
+              mode: 'solo',
+              score: sim.soloScore,
+              soaks: sim.soloSoaks,
+              waveReached: SOLO_TOTAL_WAVES,
+              soloVictory: true,
+              coinsEarned: Math.max(30, Math.round(sim.soloScore / 12) + 25),
+              shotsFired: sim.shotsFired,
+              shotsHit: sim.shotsHit,
+            });
+          } else {
+            spawnSoloWave(sim.soloWave + 1);
+          }
         }
 
         let visibleDroneCount = 0;
@@ -991,38 +1148,41 @@ export const ArArena: React.FC<ArArenaProps> = ({
         // Update incoming water balloons
         for (let i = sim.balloons.length - 1; i >= 0; i--) {
           const bal = sim.balloons[i];
-          bal.progress += dt * 0.38;
+          bal.progress += dt * 0.42;
           const proj = projectSpherical(bal.yaw, bal.pitch, 2.5 - bal.progress * 1.4, view, w, h);
           if (proj.visible) {
-            drawIncomingBalloon(ctx, bal, proj);
+            drawIncomingBalloon(ctx, bal, proj, timeSec);
           }
           if (bal.progress >= 1) {
             sim.balloons.splice(i, 1);
             if (sim.soloStarUntil > now) {
-              arcadeAudio.playStarJingle();
-              pushPopText(cx, cy - 30, '⭐ 無敵彈開！', '#FFD400');
+              triggerHitFeedback('star', '⭐ 無敵星彈開水球！');
             } else if (sim.soloShield > 0) {
               sim.soloShield -= 1;
               setSoloShield(sim.soloShield);
-              arcadeAudio.playShieldBlock();
-              pushPopText(cx, cy - 30, '🫧 泡泡擋住了！', '#38BDF8');
+              triggerHitFeedback('shield', '🫧 泡泡護盾擋住了！');
             } else {
               sim.soloHearts = Math.max(0, sim.soloHearts - 1);
               setSoloHearts(sim.soloHearts);
-              setSplashFlash(0.9);
-              arcadeAudio.playSoaked();
+              triggerHitFeedback(
+                sim.soloHearts <= 0 ? 'soaked' : 'hit',
+                sim.soloHearts <= 0 ? '🐥 全身濕透！落湯雞！' : '💦 被水球砸中！ -1 ❤️',
+              );
               if (sim.soloHearts <= 0 && !sim.finished) {
                 sim.finished = true;
-                arcadeAudio.playVictory();
-                onExit({
-                  mode: 'solo',
-                  score: sim.soloScore,
-                  soaks: sim.soloSoaks,
-                  waveReached: sim.soloWave,
-                  coinsEarned: Math.max(10, Math.round(sim.soloScore / 15) + sim.soloWave * 8),
-                  shotsFired: sim.shotsFired,
-                  shotsHit: sim.shotsHit,
-                });
+                window.setTimeout(() => {
+                  arcadeAudio.playVictory();
+                  onExit({
+                    mode: 'solo',
+                    score: sim.soloScore,
+                    soaks: sim.soloSoaks,
+                    waveReached: sim.soloWave,
+                    soloVictory: false,
+                    coinsEarned: Math.max(10, Math.round(sim.soloScore / 15) + sim.soloWave * 8),
+                    shotsFired: sim.shotsFired,
+                    shotsHit: sim.shotsHit,
+                  });
+                }, 700);
               }
             }
           }
@@ -1188,6 +1348,21 @@ export const ArArena: React.FC<ArArenaProps> = ({
       drawCrosshair(ctx, w, h, lockedKind, timeSec);
       drawWaterBlaster(ctx, w, h, profileRef.current.blaster, sim.recoil, isStar, timeSec);
 
+      // Update & draw lens water splatter droplets dripping down the glass
+      for (let i = sim.lensDroplets.length - 1; i >= 0; i--) {
+        const d = sim.lensDroplets[i];
+        d.life -= dt;
+        if (d.life <= 0) {
+          sim.lensDroplets.splice(i, 1);
+          continue;
+        }
+        d.y += d.vy * dt;
+        d.trailLen = Math.min(82, d.trailLen + d.vy * dt * 0.9);
+      }
+      if (sim.lensDroplets.length > 0) {
+        drawLensDroplets(ctx, sim.lensDroplets);
+      }
+
       ctx.restore();
 
       hudSyncAcc += dt;
@@ -1200,7 +1375,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
         }
         const starEnd = mode === 'solo' ? sim.soloStarUntil : myMpPlayer?.starUntil || 0;
         setStarRemainingSec(Math.max(0, Math.ceil((starEnd - now) / 1000)));
-        setSplashFlash((prev) => Math.max(0, prev - 0.12));
+        setSplashFlash((prev) => Math.max(0, prev - 0.08));
       }
 
       rafId = requestAnimationFrame(loop);
@@ -1216,6 +1391,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
     pushPopText,
     spawnQuestionBlock,
     spawnSoloWave,
+    triggerHitFeedback,
     useVirtualBackdrop,
   ]);
 
@@ -1274,16 +1450,19 @@ export const ArArena: React.FC<ArArenaProps> = ({
   };
 
   const myMp = room?.players.find((p) => p.id === myPlayerId);
-  const hearts = mode === 'solo' ? soloHearts : myMp?.hearts ?? 4;
-  const maxHearts = 4;
+  const hearts = mode === 'solo' ? soloHearts : myMp?.hearts ?? DEFAULT_MAX_HEARTS;
+  const maxHearts = DEFAULT_MAX_HEARTS;
   const shield = mode === 'solo' ? soloShield : myMp?.shield ?? 0;
+  const remainingSec = mode === 'solo' ? soloRemainingSec : room?.remainingSec ?? 0;
   const soakedRemainingSec =
     mode !== 'solo' && myMp && myMp.soakedUntil > Date.now()
       ? Math.ceil((myMp.soakedUntil - Date.now()) / 1000)
       : 0;
 
   return (
-    <div className={`ar-stage ${starRemainingSec > 0 ? 'star-glow-border' : ''}`}>
+    <div
+      className={`ar-stage ${starRemainingSec > 0 ? 'star-glow-border' : ''} ${hitShake ? 'hit-shake' : ''}`}
+    >
       <video
         ref={videoRef}
         playsInline
@@ -1303,8 +1482,14 @@ export const ArArena: React.FC<ArArenaProps> = ({
         }}
       />
 
-      {splashFlash > 0.05 && (
+      {splashFlash > 0.04 && (
         <div className="water-hit-overlay" style={{ opacity: splashFlash }} />
+      )}
+
+      {impactCallout && (
+        <div className={`impact-callout tone-${impactCallout.tone}`} role="status">
+          {impactCallout.text}
+        </div>
       )}
 
       {soapBubbles.length > 0 && (
@@ -1336,7 +1521,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
       {/* Top HUD */}
       <div className="ar-top-hud">
         <div className="hud-left">
-          <div className="hud-pill hud-hearts">
+          <div className={`hud-pill hud-hearts ${heartHitPulse ? 'heart-hit' : ''}`}>
             {Array.from({ length: maxHearts }).map((_, i) => (
               <span key={i} className={`heart-icon ${i < hearts ? 'full' : 'empty'}`}>
                 {i < hearts ? '❤️' : '💧'}
@@ -1345,10 +1530,10 @@ export const ArArena: React.FC<ArArenaProps> = ({
             {shield > 0 && <span className="shield-chip">🫧 ×{shield}</span>}
           </div>
 
-          <div className="hud-pill hud-status-mini">
+          <div className={`hud-pill hud-status-mini ${remainingSec <= 10 ? 'timer-urgent' : ''}`}>
             {mode === 'solo' ? (
               <span>
-                🌊 第 {soloWave} 波 ・ ⭐ {soloScore} 分
+                🌊 {soloWave}/{SOLO_TOTAL_WAVES} 波 ・ ⭐ {soloScore} 分 ・ ⏱️ {soloRemainingSec} 秒
               </span>
             ) : room?.mode === 'team3v3' ? (
               <span>

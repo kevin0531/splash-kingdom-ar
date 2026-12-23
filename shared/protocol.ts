@@ -92,6 +92,10 @@ export type ClientMessage =
       ready?: boolean;
     }
   | {
+      type: 'set_duration';
+      durationSec: number;
+    }
+  | {
       type: 'fill_bots';
     }
   | {
@@ -154,6 +158,11 @@ export const PRESET_OUTFITS: OutfitColor[] = [
   { id: 'cloud-white', label: '雲朵白', hex: '#EEF4FA', h: 210, s: 5, v: 96 },
   { id: 'pipe-dark', label: '夜空黑', hex: '#283248', h: 221, s: 44, v: 28 },
 ];
+
+export const DURATION_OPTIONS = [45, 60, 90] as const;
+export type MatchDurationSec = (typeof DURATION_OPTIONS)[number];
+export const DEFAULT_MATCH_DURATION_SEC: MatchDurationSec = 60;
+export const DEFAULT_MAX_HEARTS = 3;
 
 export const AVATAR_CHOICES = ['🧢', '🍄', '⭐', '🐢', '👑', '🫧', '🦖', '🌈'];
 

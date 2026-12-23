@@ -22,7 +22,9 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
 
   let headline = '🎉 水花派對大成功！';
   if (summary.mode === 'solo') {
-    headline = `🚁 成功抵擋 ${summary.waveReached} 波飛行無人機！`;
+    headline = summary.soloVictory
+      ? '👑 擊敗飛行船 Boss，完美通關！'
+      : `🚁 完成第 ${summary.waveReached} 波無人機挑戰！`;
   } else if (summary.room?.mode === 'team3v3') {
     const { red, blue } = summary.room.teamScores;
     headline =

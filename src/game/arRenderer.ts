@@ -83,6 +83,17 @@ export interface FloatingPopText {
   scale: number;
 }
 
+export interface LensDroplet {
+  x: number;
+  y: number;
+  r: number;
+  vy: number;
+  trailLen: number;
+  life: number;
+  maxLife: number;
+  tint: string;
+}
+
 export interface ProjectedPoint {
   x: number;
   y: number;
@@ -589,23 +600,89 @@ export function drawIncomingBalloon(
   ctx: CanvasRenderingContext2D,
   b: IncomingBalloon,
   proj: ProjectedPoint,
+  timeSec = 0,
 ): void {
-  const r = (12 + b.progress * 34) * proj.scale;
+  const r = (14 + b.progress * 38) * proj.scale;
   ctx.save();
   ctx.translate(proj.x, proj.y);
+
+  // Pulsing warning ring when approaching player's face!
+  if (b.progress > 0.4) {
+    const warnPulse = 1 + Math.sin(timeSec * 24) * 0.14;
+    ctx.strokeStyle = b.progress > 0.72 ? '#FF3B30' : '#FFD400';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, (r + 10) * warnPulse, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
   ctx.fillStyle = b.color;
   ctx.strokeStyle = '#1B254B';
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 3.5;
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
   ctx.beginPath();
   ctx.ellipse(-r * 0.3, -r * 0.3, r * 0.25, r * 0.14, -0.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+}
+
+export function drawLensDroplets(
+  ctx: CanvasRenderingContext2D,
+  droplets: LensDroplet[],
+): void {
+  for (const d of droplets) {
+    const alpha = Math.min(1, (d.life / d.maxLife) * 1.45);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+
+    // Translucent water drip trail running down the phone screen
+    if (d.trailLen > 4) {
+      const grad = ctx.createLinearGradient(d.x, d.y - d.trailLen, d.x, d.y);
+      grad.addColorStop(0, 'rgba(125, 249, 255, 0)');
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0.52)');
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = d.r * 0.72;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(d.x, d.y - d.trailLen);
+      ctx.lineTo(d.x, d.y);
+      ctx.stroke();
+    }
+
+    // Glossy cartoon water splat droplet on camera lens
+    const dropGrad = ctx.createRadialGradient(
+      d.x - d.r * 0.28,
+      d.y - d.r * 0.28,
+      d.r * 0.12,
+      d.x,
+      d.y,
+      d.r,
+    );
+    dropGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+    dropGrad.addColorStop(0.45, d.tint);
+    dropGrad.addColorStop(1, 'rgba(14, 116, 214, 0.78)');
+
+    ctx.fillStyle = dropGrad;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(d.x, d.y, d.r, d.r * 1.15, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Specular shine spot
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.beginPath();
+    ctx.ellipse(d.x - d.r * 0.32, d.y - d.r * 0.34, d.r * 0.28, d.r * 0.16, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
 }
 
 export function drawOffscreenRadarArrow(
