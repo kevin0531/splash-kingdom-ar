@@ -1,0 +1,18 @@
+{
+  "name": "水花王國 AR — Splash Kingdom",
+  "short_name": "水花王國 AR",
+  "description": "手機 AR 歡樂水槍大作戰！支援單人打無人機、4 人混戰與 6 人 3v3 團隊對決。",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2CA6FF",
+  "theme_color": "#2CA6FF",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
