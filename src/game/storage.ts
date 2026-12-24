@@ -49,10 +49,15 @@ export function loadProfile(): PlayerProfile {
       new Set<BlasterId>(['hydro-classic', 'bubble-rapid', ...unlockedRaw]),
     );
     const blaster = sanitizeBlaster(parsed.blaster);
+    const rawOutfit = sanitizeOutfit(parsed.outfit);
+    const matchedPreset = PRESET_OUTFITS.find(
+      (p) => p.id === rawOutfit.id || p.hex.toUpperCase() === rawOutfit.hex.toUpperCase(),
+    );
+    const outfit = rawOutfit.id.startsWith('scan-') ? rawOutfit : matchedPreset || PRESET_OUTFITS[0];
     return {
       name: sanitizeName(parsed.name, DEFAULT_PROFILE.name),
       avatar: sanitizeAvatar(parsed.avatar, DEFAULT_PROFILE.avatar),
-      outfit: sanitizeOutfit(parsed.outfit),
+      outfit,
       blaster: unlockedBlasters.includes(blaster) ? blaster : 'hydro-classic',
       unlockedBlasters,
       coins: safeNonNegInt(parsed.coins, DEFAULT_PROFILE.coins),

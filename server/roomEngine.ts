@@ -56,7 +56,7 @@ interface RoomInternal {
 }
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const BOT_NAMES = ['蘑菇小隊員', '耀西水手', '奇諾比奧', '星星泡泡', '路易吉分身', '桃花隊友'];
+const BOT_NAMES = ['浪花小隊員', '泡泡水手', '海星隊長', '彩虹水滴', '西瓜衝浪手', '陽光夥伴'];
 const BOT_AVATARS = ['🍄', '🦖', '⭐', '🫧', '🧢', '👑'];
 
 function randomId(prefix: string): string {

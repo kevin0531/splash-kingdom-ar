@@ -29,7 +29,7 @@ export const ArmoryModal: React.FC<ArmoryModalProps> = ({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="水槍工坊與道具圖鑑">
-      <div className="mario-card armory-modal">
+      <div className="arcade-card armory-modal">
         <div className="modal-header">
           <div>
             <span className="badge-pill badge-gold">
@@ -69,7 +69,7 @@ export const ArmoryModal: React.FC<ArmoryModalProps> = ({
                   ) : unlocked ? (
                     <button
                       type="button"
-                      className="mario-btn btn-blue btn-sm"
+                      className="arcade-btn btn-blue btn-sm"
                       onClick={() => onSelectBlaster(b.id)}
                     >
                       換上這把
@@ -77,7 +77,7 @@ export const ArmoryModal: React.FC<ArmoryModalProps> = ({
                   ) : (
                     <button
                       type="button"
-                      className="mario-btn btn-gold btn-sm"
+                      className="arcade-btn btn-gold btn-sm"
                       disabled={!canBuy}
                       onClick={() => onUnlockBlaster(b.id)}
                     >

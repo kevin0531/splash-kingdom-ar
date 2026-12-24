@@ -87,7 +87,7 @@ export const OutfitScannerModal: React.FC<OutfitScannerModalProps> = ({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="掃描上衣顏色">
-      <div className="mario-card scanner-modal">
+      <div className="arcade-card scanner-modal">
         <div className="modal-header">
           <div>
             <span className="badge-pill badge-gold">仿 Light Wars 識別技術</span>
@@ -140,7 +140,7 @@ export const OutfitScannerModal: React.FC<OutfitScannerModalProps> = ({
           </div>
           <button
             type="button"
-            className="mario-btn btn-green btn-sm"
+            className="arcade-btn btn-green btn-sm"
             onClick={() => {
               onSelect(liveColor);
               onClose();

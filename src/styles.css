@@ -4,14 +4,14 @@
   --sky-top: #1d8cff;
   --sky-mid: #53c4ff;
   --sky-bottom: #c9f0ff;
-  --mario-red: #ff3b30;
-  --mario-red-dark: #c81e15;
-  --mario-blue: #1e88ff;
-  --mario-blue-dark: #0f56b8;
-  --mario-gold: #ffd400;
-  --mario-gold-dark: #c98a00;
-  --mario-green: #2bd968;
-  --mario-green-dark: #169844;
+  --splash-red: #ff3b30;
+  --splash-red-dark: #c81e15;
+  --splash-blue: #1e88ff;
+  --splash-blue-dark: #0f56b8;
+  --splash-gold: #ffd400;
+  --splash-gold-dark: #c98a00;
+  --splash-green: #2bd968;
+  --splash-green-dark: #169844;
   --radius-lg: 24px;
   --radius-md: 16px;
   --outline: 3px solid var(--ink);
@@ -134,8 +134,8 @@ p {
   margin: 0 auto;
 }
 
-/* ==================== MARIO CARD & BUTTONS ==================== */
-.mario-card {
+/* ==================== ARCADE CARD & BUTTONS ==================== */
+.arcade-card {
   background: var(--cream);
   border: var(--outline);
   border-radius: var(--radius-lg);
@@ -143,7 +143,7 @@ p {
   padding: 18px;
 }
 
-.mario-btn {
+.arcade-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -161,31 +161,31 @@ p {
   user-select: none;
 }
 
-.mario-btn:active:not(:disabled) {
+.arcade-btn:active:not(:disabled) {
   transform: translateY(4px);
   box-shadow: 0 1px 0 var(--ink);
 }
 
-.mario-btn:disabled {
+.arcade-btn:disabled {
   opacity: 0.52;
   cursor: not-allowed;
 }
 
 .btn-red {
-  background: linear-gradient(180deg, #ff5e55 0%, var(--mario-red) 100%);
+  background: linear-gradient(180deg, #ff5e55 0%, var(--splash-red) 100%);
 }
 
 .btn-blue {
-  background: linear-gradient(180deg, #49adff 0%, var(--mario-blue) 100%);
+  background: linear-gradient(180deg, #49adff 0%, var(--splash-blue) 100%);
 }
 
 .btn-green {
-  background: linear-gradient(180deg, #4df085 0%, var(--mario-green) 100%);
+  background: linear-gradient(180deg, #4df085 0%, var(--splash-green) 100%);
   color: var(--ink);
 }
 
 .btn-gold {
-  background: linear-gradient(180deg, #ffe75c 0%, var(--mario-gold) 100%);
+  background: linear-gradient(180deg, #ffe75c 0%, var(--splash-gold) 100%);
   color: var(--ink);
 }
 
@@ -244,7 +244,7 @@ p {
 }
 
 .badge-gold {
-  background: var(--mario-gold);
+  background: var(--splash-gold);
   color: var(--ink);
 }
 
@@ -282,7 +282,7 @@ p {
   width: 48px;
   height: 48px;
   border-radius: 16px;
-  background: var(--mario-gold);
+  background: var(--splash-gold);
   border: var(--outline);
   box-shadow: 0 4px 0 var(--ink);
   display: flex;
@@ -318,7 +318,7 @@ p {
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
-  background: var(--mario-gold);
+  background: var(--splash-gold);
   border: var(--outline);
   border-radius: 999px;
   box-shadow: 0 3px 0 var(--ink);
@@ -998,13 +998,13 @@ p {
 }
 
 .fill-blue {
-  background: var(--mario-blue);
+  background: var(--splash-blue);
 }
 .fill-red {
-  background: var(--mario-red);
+  background: var(--splash-red);
 }
 .fill-green {
-  background: var(--mario-green);
+  background: var(--splash-green);
 }
 
 .powerup-grid {
@@ -1050,7 +1050,7 @@ p {
   height: 74px;
   margin: 0 auto 10px;
   border-radius: 22px;
-  background: var(--mario-gold);
+  background: var(--splash-gold);
   border: var(--outline);
   box-shadow: 0 4px 0 var(--ink);
   display: flex;
@@ -1329,7 +1329,7 @@ p {
 }
 
 .duration-pill.active {
-  background: var(--mario-gold);
+  background: var(--splash-gold);
 }
 
 .duration-pill:disabled {
@@ -1465,7 +1465,7 @@ p {
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  background: var(--mario-gold);
+  background: var(--splash-gold);
   color: var(--ink);
   border: var(--outline);
   border-radius: 999px;
@@ -1486,7 +1486,7 @@ p {
   padding: 8px 16px;
   background: rgba(27, 37, 75, 0.9);
   color: #fffbf0;
-  border: 2.5px solid var(--mario-gold);
+  border: 2.5px solid var(--splash-gold);
   border-radius: 999px;
   font-size: 13px;
   font-weight: 800;

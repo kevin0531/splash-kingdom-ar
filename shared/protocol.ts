@@ -149,12 +149,12 @@ export type ServerMessage =
     };
 
 export const PRESET_OUTFITS: OutfitColor[] = [
-  { id: 'mario-red', label: '瑪利歐紅', hex: '#E52521', h: 2, s: 86, v: 90 },
+  { id: 'coral-red', label: '活力紅', hex: '#E52521', h: 2, s: 86, v: 90 },
   { id: 'sky-blue', label: '水花藍', hex: '#1E88E5', h: 208, s: 87, v: 90 },
-  { id: 'yoshi-green', label: '耀西綠', hex: '#39B54A', h: 128, s: 68, v: 71 },
+  { id: 'meadow-green', label: '草地綠', hex: '#39B54A', h: 128, s: 68, v: 71 },
   { id: 'star-yellow', label: '星星黃', hex: '#FBC02D', h: 43, s: 82, v: 98 },
-  { id: 'peach-pink', label: '泡泡粉', hex: '#EC407A', h: 340, s: 73, v: 93 },
-  { id: 'wario-purple', label: '庫巴紫', hex: '#8E24AA', h: 287, s: 79, v: 67 },
+  { id: 'bubble-pink', label: '泡泡粉', hex: '#EC407A', h: 340, s: 73, v: 93 },
+  { id: 'grape-purple', label: '葡萄紫', hex: '#8E24AA', h: 287, s: 79, v: 67 },
   { id: 'cloud-white', label: '雲朵白', hex: '#EEF4FA', h: 210, s: 5, v: 96 },
   { id: 'pipe-dark', label: '夜空黑', hex: '#283248', h: 221, s: 44, v: 28 },
 ];

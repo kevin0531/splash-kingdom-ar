@@ -39,7 +39,7 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="對戰結算">
-      <div className="mario-card summary-modal">
+      <div className="arcade-card summary-modal">
         <div className="summary-trophy">
           <Trophy size={42} />
         </div>
@@ -83,10 +83,10 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
         )}
 
         <div className="summary-actions">
-          <button type="button" className="mario-btn btn-cream" onClick={onBackHome}>
+          <button type="button" className="arcade-btn btn-cream" onClick={onBackHome}>
             <Home size={18} /> 回主畫面
           </button>
-          <button type="button" className="mario-btn btn-green" onClick={onPlayAgain}>
+          <button type="button" className="arcade-btn btn-green" onClick={onPlayAgain}>
             <RotateCw size={18} /> 再玩一場！
           </button>
         </div>

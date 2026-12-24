@@ -108,7 +108,7 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
   return (
     <div className="lobby-shell">
       <div className="lobby-topbar">
-        <button type="button" className="mario-btn btn-cream btn-sm" onClick={onLeave}>
+        <button type="button" className="arcade-btn btn-cream btn-sm" onClick={onLeave}>
           <ArrowLeft size={16} /> 離開房間
         </button>
         <div className="badge-pill badge-blue">
@@ -117,19 +117,19 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
         </div>
       </div>
 
-      <div className="mario-card room-code-card">
+      <div className="arcade-card room-code-card">
         <div className="room-code-left">
           <span className="room-code-label">跨平台房間代碼（iOS／Android 通用）</span>
           <div className="room-code-display">{room.code}</div>
         </div>
         <div className="room-code-actions">
-          <button type="button" className="mario-btn btn-gold btn-sm" onClick={handleCopyCode}>
+          <button type="button" className="arcade-btn btn-gold btn-sm" onClick={handleCopyCode}>
             {copied ? <Check size={16} /> : <Copy size={16} />}
             {copied ? '已複製' : '複製代碼'}
           </button>
           <button
             type="button"
-            className="mario-btn btn-blue btn-sm"
+            className="arcade-btn btn-blue btn-sm"
             onClick={() => setShowQr((s) => !s)}
           >
             <QrCode size={16} /> {showQr ? '隱藏 QR' : '掃碼加入'}
@@ -138,7 +138,7 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
       </div>
 
       {showQr && (
-        <div className="mario-card qr-panel">
+        <div className="arcade-card qr-panel">
           {qrDataUrl && <img src={qrDataUrl} alt="掃碼加入房間" className="qr-image" />}
           <div className="qr-info">
             <h3>📱 手機掃碼免安裝即玩</h3>
@@ -152,7 +152,7 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
       )}
 
       {/* Match Duration Selector */}
-      <div className="mario-card duration-bar">
+      <div className="arcade-card duration-bar">
         <div className="duration-bar-label">
           <strong>⏱️ 本局遊戲時間：{room.durationSec} 秒</strong>
           <span>{isHost ? '房主可自選節奏，預設 60 秒極速對決' : '由房主設定本局時長'}</span>
@@ -173,7 +173,7 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
       </div>
 
       {/* Outfit scan reminder bar */}
-      <div className="mario-card outfit-bar">
+      <div className="arcade-card outfit-bar">
         <div className="outfit-bar-left">
           <span className="swatch-dot-lg" style={{ background: me?.outfit.hex || '#E52521' }} />
           <div>
@@ -181,7 +181,7 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
             <p>每位玩家穿上不同色系上衣，AI 鏡頭準確度最高！</p>
           </div>
         </div>
-        <button type="button" className="mario-btn btn-cream btn-sm" onClick={onOpenScanner}>
+        <button type="button" className="arcade-btn btn-cream btn-sm" onClick={onOpenScanner}>
           <Shirt size={16} /> 重新掃描衣服
         </button>
       </div>
@@ -189,13 +189,13 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
       {/* Player Roster */}
       {room.mode === 'team3v3' ? (
         <div className="teams-grid">
-          <div className="mario-card team-col team-red">
+          <div className="arcade-card team-col team-red">
             <div className="team-header">
               <h3>🍄 紅菇隊（{redTeam.length}/3）</h3>
               {me?.team !== 'red' && redTeam.length < 3 && (
                 <button
                   type="button"
-                  className="mario-btn btn-red btn-xs"
+                  className="arcade-btn btn-red btn-xs"
                   onClick={() => onSwitchTeam('red')}
                 >
                   換到紅隊
@@ -222,13 +222,13 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
             </div>
           </div>
 
-          <div className="mario-card team-col team-blue">
+          <div className="arcade-card team-col team-blue">
             <div className="team-header">
               <h3>⭐ 藍星隊（{blueTeam.length}/3）</h3>
               {me?.team !== 'blue' && blueTeam.length < 3 && (
                 <button
                   type="button"
-                  className="mario-btn btn-blue btn-xs"
+                  className="arcade-btn btn-blue btn-xs"
                   onClick={() => onSwitchTeam('blue')}
                 >
                   換到藍隊
@@ -256,7 +256,7 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
           </div>
         </div>
       ) : (
-        <div className="mario-card">
+        <div className="arcade-card">
           <h3 className="section-title">💦 參賽水槍手（{room.players.length}/4）</h3>
           <div className="roster-grid-4">
             {room.players.map((p) => (
@@ -284,19 +284,19 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
           <>
             <div className="bot-controls">
               {room.players.length < maxPlayers && (
-                <button type="button" className="mario-btn btn-cream" onClick={onFillBots}>
+                <button type="button" className="arcade-btn btn-cream" onClick={onFillBots}>
                   <Bot size={18} /> 補滿虛擬練習對手
                 </button>
               )}
               {hasBots && (
-                <button type="button" className="mario-btn btn-cream" onClick={onRemoveBots}>
+                <button type="button" className="arcade-btn btn-cream" onClick={onRemoveBots}>
                   清除練習對手
                 </button>
               )}
             </div>
             <button
               type="button"
-              className="mario-btn btn-green btn-lg"
+              className="arcade-btn btn-green btn-lg"
               onClick={onStartMatch}
               disabled={room.players.length < 2}
             >

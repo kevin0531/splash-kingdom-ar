@@ -268,7 +268,7 @@ export function App() {
 
   return (
     <div className="app-viewport">
-      {/* Cheerful floating Mario clouds backdrop */}
+      {/* Cheerful floating clouds backdrop */}
       <div className="sky-decor" aria-hidden="true">
         <div className="cloud-puff c1" />
         <div className="cloud-puff c2" />
@@ -322,13 +322,13 @@ export function App() {
             </header>
 
             {/* Hero Welcome Card */}
-            <section className="mario-card hero-card">
+            <section className="arcade-card hero-card">
               <div className="hero-badges">
                 <span className="badge-pill badge-gold">免額外裝備</span>
                 <span className="badge-pill badge-green">零血腥・全年齡派對</span>
                 <span className="badge-pill badge-blue">iOS ＆ Android 跨平台</span>
               </div>
-              <h2>手機就是你的瑪利歐水槍！</h2>
+              <h2>手機就是你的彩虹水槍！</h2>
               <p className="hero-desc">
                 打開相機與陀螺儀，在客廳或公園瞄準同房間真人與空中問號方塊，發射水花與泡泡道具把對手變成落湯雞！
               </p>
@@ -362,7 +362,7 @@ export function App() {
                 <div className="profile-quick-btns">
                   <button
                     type="button"
-                    className="mario-btn btn-cream btn-sm"
+                    className="arcade-btn btn-cream btn-sm"
                     onClick={() => setShowScanner(true)}
                   >
                     <span className="swatch-dot" style={{ background: profile.outfit.hex }} />
@@ -370,7 +370,7 @@ export function App() {
                   </button>
                   <button
                     type="button"
-                    className="mario-btn btn-gold btn-sm"
+                    className="arcade-btn btn-gold btn-sm"
                     onClick={() => setShowArmory(true)}
                   >
                     <Wrench size={15} /> {BLASTERS[profile.blaster].name}
@@ -381,7 +381,7 @@ export function App() {
 
             {/* 3 Game Mode Cards */}
             <section className="modes-grid" aria-label="遊戲模式選擇">
-              <article className="mario-card mode-card mode-solo">
+              <article className="arcade-card mode-card mode-solo">
                 <div className="mode-icon">🚁</div>
                 <div className="mode-body">
                   <span className="mode-tag">單人 3 波極速挑戰</span>
@@ -407,12 +407,12 @@ export function App() {
                     </div>
                   )}
                 </div>
-                <button type="button" className="mario-btn btn-green" onClick={handleStartSolo}>
+                <button type="button" className="arcade-btn btn-green" onClick={handleStartSolo}>
                   <Sparkles size={18} /> 立即開玩
                 </button>
               </article>
 
-              <article className="mario-card mode-card mode-ffa">
+              <article className="arcade-card mode-card mode-ffa">
                 <div className="mode-icon">💦</div>
                 <div className="mode-body">
                   <span className="mode-tag">最多 4 人</span>
@@ -423,14 +423,14 @@ export function App() {
                 </div>
                 <button
                   type="button"
-                  className="mario-btn btn-red"
+                  className="arcade-btn btn-red"
                   onClick={() => handleCreateRoom('ffa')}
                 >
                   <Swords size={18} /> 建立 4 人房
                 </button>
               </article>
 
-              <article className="mario-card mode-card mode-3v3">
+              <article className="arcade-card mode-card mode-3v3">
                 <div className="mode-icon">🚩</div>
                 <div className="mode-body">
                   <span className="mode-tag">最多 6 人</span>
@@ -441,7 +441,7 @@ export function App() {
                 </div>
                 <button
                   type="button"
-                  className="mario-btn btn-blue"
+                  className="arcade-btn btn-blue"
                   onClick={() => handleCreateRoom('team3v3')}
                 >
                   <Users size={18} /> 建立 3v3 房
@@ -450,7 +450,7 @@ export function App() {
             </section>
 
             {/* Quick Join Room Code Bar */}
-            <section className="mario-card join-card">
+            <section className="arcade-card join-card">
               <form className="join-form" onSubmit={handleJoinRoom}>
                 <div className="join-label">
                   <strong>🔗 加入朋友的房間</strong>
@@ -476,7 +476,7 @@ export function App() {
                     aria-label="4 碼房間代碼"
                     onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
                   />
-                  <button type="submit" className="mario-btn btn-gold">
+                  <button type="submit" className="arcade-btn btn-gold">
                     加入戰局
                   </button>
                 </div>

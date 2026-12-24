@@ -209,7 +209,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
     };
   }, []);
 
-  // Juicy, unmistakable Mario-style water-splash hit feedback (zero violence!)
+  // Juicy, unmistakable cartoon water-splash hit feedback (zero violence!)
   const triggerHitFeedback = useCallback(
     (kind: 'hit' | 'soaked' | 'shield' | 'star', customText?: string) => {
       const sim = simRef.current;
@@ -1320,7 +1320,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
         ctx.restore();
       }
 
-      // Floating Mario pop texts
+      // Floating comic pop texts
       for (let i = sim.popTexts.length - 1; i >= 0; i--) {
         const pop = sim.popTexts[i];
         pop.life -= dt;
@@ -1561,7 +1561,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
             type="button"
             className="hud-icon-btn"
             onClick={() => setUseVirtualBackdrop((v) => !v)}
-            title="切換真實相機／瑪利歐草地背景"
+            title="切換真實相機／陽光草地背景"
           >
             <Camera size={18} />
           </button>
