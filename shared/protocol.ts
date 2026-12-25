@@ -207,7 +207,7 @@ export const BLASTERS: Record<BlasterId, BlasterSpec> = {
   'pipe-cannon': {
     id: 'pipe-cannon',
     name: '水管加農砲',
-    subtitle: '發射超大水球，單發 2 顆水花傷害',
+    subtitle: '轟出超大水球，一發就能噴掉 2 顆愛心',
     damage: 2,
     fireRateMs: 520,
     pressureCost: 19,
@@ -245,21 +245,21 @@ export const POWERUPS: Record<PowerUpType, PowerUpSpec> = {
     type: 'mega-balloon',
     name: '超級大水球',
     emoji: '🎈',
-    shortDesc: '丟出巨大範圍水球濺濕全場目標',
+    shortDesc: '拋出超大水球，一次濺濕大片範圍',
     color: '#FF5A5F',
   },
   'cool-soda': {
     type: 'cool-soda',
     name: '冰涼汽水罐',
     emoji: '🥤',
-    shortDesc: '瞬間補滿水壓＋恢復 1 顆乾爽愛心',
+    shortDesc: '瞬間補滿水壓，再恢復 1 顆愛心',
     color: '#2BD968',
   },
   'soap-splatter': {
     type: 'soap-splatter',
     name: '頑皮肥皂泡',
     emoji: '🐙',
-    shortDesc: '噴滿對手畫面彩色泡泡 3 秒',
+    shortDesc: '讓對手螢幕飄滿泡泡 3 秒，點破才能看清',
     color: '#A855F7',
   },
 };

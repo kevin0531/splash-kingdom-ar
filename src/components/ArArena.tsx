@@ -153,8 +153,8 @@ export const ArArena: React.FC<ArArenaProps> = ({
   const [impactCallout, setImpactCallout] = useState<{ text: string; tone: 'hit' | 'shield' | 'star' } | null>(null);
   const [bannerMsg, setBannerMsg] = useState<string | null>(
     mode === 'solo'
-      ? '🚁 無人機就在前方！轉動手機瞄準，或直接點畫面上的無人機／方塊噴水！'
-      : '💦 對準同房間對手或問號方塊，按下噴射或直接點擊目標！',
+      ? '🚁 泡泡無人機就在前方！轉動手機瞄準，或直接點目標噴水！'
+      : '💦 對準對手或問號方塊，按噴射鍵或直接點目標開噴！',
   );
   const [soapBubbles, setSoapBubbles] = useState<SoapBubbleOverlay[]>([]);
   const [isHoldingFire, setIsHoldingFire] = useState(false);
@@ -269,7 +269,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
 
       // 4) Center comic impact badge
       setImpactCallout({
-        text: customText || (kind === 'soaked' ? '🐥 變成落湯雞！' : '💦 潑到了！ -1 ❤️'),
+        text: customText || (kind === 'soaked' ? '🐥 變成落湯雞！' : '💦 淋濕啦！-1 ❤️'),
         tone: 'hit',
       });
       if (timers.callout) window.clearTimeout(timers.callout);
@@ -1191,7 +1191,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
               setSoloHearts(sim.soloHearts);
               triggerHitFeedback(
                 sim.soloHearts <= 0 ? 'soaked' : 'hit',
-                sim.soloHearts <= 0 ? '🐥 全身濕透！落湯雞！' : '💦 被水球砸中！ -1 ❤️',
+                sim.soloHearts <= 0 ? '🐥 全身濕透！落湯雞！' : '💦 淋濕啦！-1 ❤️',
               );
               if (sim.soloHearts <= 0 && !sim.finished) {
                 sim.finished = true;
@@ -1642,7 +1642,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
             }
           }}
         >
-          <Compass size={16} /> 點此開啟手機體感 360° 瞄準
+          <Compass size={16} /> 點這裡開啟體感 360° 瞄準
         </button>
       )}
 
@@ -1669,7 +1669,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
           <div className="soaked-card">
             <div className="soaked-duck">🐥</div>
             <h2>變成落湯雞啦！</h2>
-            <p>快甩一甩毛巾擦乾，{soakedRemainingSec} 秒後滿血回歸！</p>
+            <p>快拿毛巾擦乾，{soakedRemainingSec} 秒後清爽回歸！</p>
           </div>
         </div>
       )}
@@ -1688,7 +1688,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
             />
           </div>
           <div className="aim-hint">
-            {gyroActive ? '🧭 體感追蹤中・可點目標射擊' : '👆 拖曳視野・直接點目標射擊'}
+            {gyroActive ? '🧭 體感瞄準中・也可點目標噴' : '👆 滑動轉向・點目標直接噴'}
           </div>
         </div>
 
@@ -1723,7 +1723,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
           ) : (
             <>
               <span className="item-q">?</span>
-              <span className="item-name">打方塊拿道具</span>
+              <span className="item-name">射方塊拿道具</span>
             </>
           )}
         </button>

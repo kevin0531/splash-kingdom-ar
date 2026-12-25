@@ -138,10 +138,10 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
           {qrDataUrl && <img src={qrDataUrl} alt="掃碼加入房間" className="qr-image" />}
           <div className="qr-info">
             <h3>📱 手機掃碼免安裝即玩</h3>
-            <p>請讓同房間的 iOS／Android 朋友連上同一個 Wi-Fi 並掃描上方條碼，即可直接進入本房間！</p>
+            <p>讓身旁的 iOS／Android 朋友掃描 QR Code，免安裝立刻進房開戰！</p>
             <code className="join-url-pill">{joinUrl}</code>
             <p className="qr-tip">
-              💡 若為 HTTPS 線上版（如 GitHub Pages），手機掃碼即可直接啟用相機、陀螺儀與跨平台 P2P 連線！
+              💡 掃碼開啟後允許相機與動作權限，就能直接和朋友跨平台實景開噴！
             </p>
           </div>
         </div>
@@ -151,7 +151,7 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
       <div className="arcade-card duration-bar">
         <div className="duration-bar-label">
           <strong>⏱️ 本局遊戲時間：{room.durationSec} 秒</strong>
-          <span>{isHost ? '房主可自選節奏，預設 60 秒極速對決' : '由房主設定本局時長'}</span>
+          <span>{isHost ? '房主可調整每局秒數，推薦 60 秒最剛好' : '由房主設定本局時長'}</span>
         </div>
         <div className="duration-pills" role="group" aria-label="對戰時長">
           {DURATION_OPTIONS.map((sec) => (
@@ -173,8 +173,8 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
         <div className="outfit-bar-left">
           <span className="swatch-dot-lg" style={{ background: me?.outfit.hex || '#E52521' }} />
           <div>
-            <strong>我的識別上衣色：{me?.outfit.label}</strong>
-            <p>每位玩家穿上不同色系上衣，AI 鏡頭準確度最高！</p>
+            <strong>我的衣服顏色：{me?.outfit.label}</strong>
+            <p>大家穿不同色系的上衣，鏡頭鎖定會更準喔！</p>
           </div>
         </div>
         <button type="button" className="arcade-btn btn-cream btn-sm" onClick={onOpenScanner}>
@@ -204,7 +204,7 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
                   <span className="player-avatar">{p.avatar}</span>
                   <div className="player-meta">
                     <strong>
-                      {p.name} {p.isHost ? '👑' : ''} {p.isBot ? '(練習對手)' : ''}
+                      {p.name} {p.isHost ? '👑' : ''} {p.isBot ? '(虛擬夥伴)' : ''}
                     </strong>
                     <span>{BLASTERS[p.blaster].name}</span>
                   </div>
@@ -237,7 +237,7 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
                   <span className="player-avatar">{p.avatar}</span>
                   <div className="player-meta">
                     <strong>
-                      {p.name} {p.isHost ? '👑' : ''} {p.isBot ? '(練習對手)' : ''}
+                      {p.name} {p.isHost ? '👑' : ''} {p.isBot ? '(虛擬夥伴)' : ''}
                     </strong>
                     <span>{BLASTERS[p.blaster].name}</span>
                   </div>
@@ -262,7 +262,7 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
                   {p.name} {p.isHost ? '👑' : ''}
                 </strong>
                 <span className="tile-sub">
-                  {p.isBot ? '🤖 虛擬練習對手' : '📱 真人玩家'} ・ {BLASTERS[p.blaster].name}
+                  {p.isBot ? '🤖 虛擬夥伴' : '📱 真人玩家'} ・ {BLASTERS[p.blaster].name}
                 </span>
                 <div className="tile-outfit">
                   <span className="swatch-dot" style={{ background: p.outfit.hex }} />
@@ -281,12 +281,12 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
             <div className="bot-controls">
               {room.players.length < maxPlayers && (
                 <button type="button" className="arcade-btn btn-cream" onClick={onFillBots}>
-                  <Bot size={18} /> 補滿虛擬練習對手
+                  <Bot size={18} /> 加入虛擬夥伴
                 </button>
               )}
               {hasBots && (
                 <button type="button" className="arcade-btn btn-cream" onClick={onRemoveBots}>
-                  清除練習對手
+                  移除虛擬夥伴
                 </button>
               )}
             </div>

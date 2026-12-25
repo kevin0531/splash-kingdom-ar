@@ -563,7 +563,7 @@ export function attachSplashMultiplayer(httpServer: http.Server): {
             });
             botIdx++;
           }
-          pushFeed(room, '🤖 已補滿虛擬練習對手，隨時可以開打！', 'system');
+          pushFeed(room, '🤖 虛擬夥伴已就位，隨時可以開噴！', 'system');
           broadcastRoom(room);
           break;
         }
@@ -580,7 +580,7 @@ export function attachSplashMultiplayer(httpServer: http.Server): {
           if (room.players.size < 2) {
             send(ws, {
               type: 'error',
-              message: '至少需要 2 名玩家！可以先點「補滿虛擬練習對手」立即開玩。',
+              message: '至少需要 2 名玩家！可以先點「加入虛擬夥伴」立即開玩。',
             });
             return;
           }

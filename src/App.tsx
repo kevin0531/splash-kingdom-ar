@@ -331,12 +331,12 @@ export function App() {
             <section className="arcade-card hero-card">
               <div className="hero-badges">
                 <span className="badge-pill badge-gold">免額外裝備</span>
-                <span className="badge-pill badge-green">零血腥・全年齡派對</span>
+                <span className="badge-pill badge-green">零暴力・全年齡同樂</span>
                 <span className="badge-pill badge-blue">iOS ＆ Android 跨平台</span>
               </div>
-              <h2>手機就是你的彩虹水槍！</h2>
+              <h2>拿起手機，客廳秒變水槍派對！</h2>
               <p className="hero-desc">
-                打開相機與陀螺儀，在客廳或公園瞄準同房間真人與空中問號方塊，發射水花與泡泡道具把對手變成落湯雞！
+                免買玩具槍，舉起手機就能用鏡頭瞄準朋友、打破空中問號方塊撿道具，把對手噴成落湯雞！
               </p>
 
               {/* Player Identity + Outfit Color Strip */}
@@ -393,7 +393,7 @@ export function App() {
                   <span className="mode-tag">單人 3 波極速挑戰</span>
                   <h3>單人打無人機</h3>
                   <p>
-                    限時 {matchDurationSec} 秒擊退 3 波無人機與飛行船 Boss，打破空中「?」方塊拿無敵星！
+                    限時 {matchDurationSec} 秒擊落 3 波泡泡無人機與飛行船 Boss，射破空中「?」方塊搶道具！
                   </p>
                   <div className="duration-pills compact" role="group" aria-label="單人對局時長">
                     {DURATION_OPTIONS.map((sec) => (
@@ -424,7 +424,7 @@ export function App() {
                   <span className="mode-tag">最多 4 人</span>
                   <h3>4 人大混戰</h3>
                   <p>
-                    AI 相機鎖定同房間真人上衣色塊！人人互噴搶高分，也可補滿練習對手單機體驗。
+                    鏡頭辨識同房間對手的上衣顏色！人人互噴搶高分，也能加虛擬夥伴一起暖身。
                   </p>
                 </div>
                 <button
@@ -442,7 +442,7 @@ export function App() {
                   <span className="mode-tag">最多 6 人</span>
                   <h3>6 人 3v3 團隊賽</h3>
                   <p>
-                    紅菇隊 vs 藍星隊！內建隊友防誤噴護盾、大水球與肥皂泡泡團隊戰術。
+                    紅菇隊對決藍星隊！內建防誤噴保護，靠大水球與肥皂泡泡聯手搶勝。
                   </p>
                 </div>
                 <button
@@ -461,14 +461,12 @@ export function App() {
                 <div className="join-label">
                   <strong>🔗 加入朋友的房間</strong>
                   <span>
-                    輸入 4 碼代碼跨平台同樂（
+                    輸入 4 碼房間碼，iOS／Android 馬上開打（
                     {connStatus === 'connected'
                       ? '連線就緒'
                       : connStatus === 'connecting'
                         ? '連線中...'
-                        : import.meta.env.DEV
-                          ? '本機待機中'
-                          : 'P2P 跨平台待命'}
+                        : '連線待命中'}
                     ）
                   </span>
                 </div>
@@ -478,7 +476,7 @@ export function App() {
                     className="code-input"
                     value={joinCodeInput}
                     maxLength={6}
-                    placeholder="例如 STAR"
+                    placeholder="輸入 4 碼"
                     aria-label="4 碼房間代碼"
                     onChange={(e) =>
                       setJoinCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))

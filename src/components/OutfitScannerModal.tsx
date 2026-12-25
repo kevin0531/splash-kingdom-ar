@@ -61,7 +61,7 @@ export const OutfitScannerModal: React.FC<OutfitScannerModalProps> = ({
       } catch {
         if (active) {
           setCameraOk(false);
-          setCameraError('尚未取得相機權限（手機需使用 HTTPS 連線），可直接點選下方上衣顏色！');
+          setCameraError('無法開啟相機，沒關係！直接從下方挑選最接近的衣服顏色就行。');
         }
       }
     }
@@ -93,7 +93,7 @@ export const OutfitScannerModal: React.FC<OutfitScannerModalProps> = ({
       <div className="arcade-card scanner-modal">
         <div className="modal-header">
           <div>
-            <span className="badge-pill badge-gold">仿 Light Wars 識別技術</span>
+            <span className="badge-pill badge-gold">智慧辨識衣服色</span>
             <h2>👕 掃描上衣顏色</h2>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="關閉">
@@ -102,7 +102,7 @@ export const OutfitScannerModal: React.FC<OutfitScannerModalProps> = ({
         </div>
 
         <p className="helper-text">
-          將鏡頭對準自己或隊友的衣服，AI 會在對戰時自動辨識真人並區分隊友與對手！
+          把鏡頭對準身上的衣服，對戰時系統就會自動認出誰是隊友、誰是對手！
         </p>
 
         <div className="scanner-preview">
@@ -137,9 +137,7 @@ export const OutfitScannerModal: React.FC<OutfitScannerModalProps> = ({
           <span className="swatch-dot-lg" style={{ background: liveColor.hex }} />
           <div className="swatch-info">
             <strong>{liveColor.label}</strong>
-            <span>
-              {liveColor.hex} ・ HSV({liveColor.h}°, {liveColor.s}%, {liveColor.v}%)
-            </span>
+            <span>對戰辨識代表色 ・ {liveColor.hex}</span>
           </div>
           <button
             type="button"

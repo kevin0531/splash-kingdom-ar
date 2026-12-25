@@ -35,7 +35,7 @@ export const ArmoryModal: React.FC<ArmoryModalProps> = ({
             <span className="badge-pill badge-gold">
               <Coins size={14} /> 金幣 {profile.coins}
             </span>
-            <h2>🔫 水槍工坊 ＆ 道具圖鑑</h2>
+            <h2>💦 水槍工坊 ＆ 道具圖鑑</h2>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="關閉">
             <X size={20} />

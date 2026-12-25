@@ -23,7 +23,7 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
   let headline = '🎉 水花派對大成功！';
   if (summary.mode === 'solo') {
     headline = summary.soloVictory
-      ? '👑 擊敗飛行船 Boss，完美通關！'
+      ? '👑 飛行船 Boss 濕透投降，完美通關！'
       : `🚁 完成第 ${summary.waveReached} 波無人機挑戰！`;
   } else if (summary.room?.mode === 'team3v3') {
     const { red, blue } = summary.room.teamScores;
@@ -54,11 +54,11 @@ export const SummaryModal: React.FC<SummaryModalProps> = ({
             <strong>{summary.score}</strong>
           </div>
           <div className="stat-box">
-            <span>{summary.mode === 'solo' ? '噴落無人機' : '落湯雞戰績'}</span>
+            <span>{summary.mode === 'solo' ? '噴落無人機' : '噴濕對手'}</span>
             <strong>{summary.soaks}</strong>
           </div>
           <div className="stat-box">
-            <span>命中準度</span>
+            <span>命中率</span>
             <strong>{accuracy}%</strong>
           </div>
         </div>

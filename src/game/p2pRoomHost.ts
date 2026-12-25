@@ -264,7 +264,7 @@ export class P2pMultiplayerEngine {
         {
           id: randomId('ev'),
           ts: Date.now(),
-          text: `🎉 ${hostPlayer.avatar} ${hostPlayer.name} 建立了 P2P 跨平台房間 ${code}！`,
+          text: `🎉 ${hostPlayer.avatar} ${hostPlayer.name} 建立了水槍房間 ${code}！`,
           tone: 'system',
         },
       ],
@@ -478,7 +478,7 @@ export class P2pMultiplayerEngine {
           });
           idx++;
         }
-        this.pushFeed('🤖 已補滿虛擬練習對手，隨時可以開打！', 'system');
+        this.pushFeed('🤖 虛擬夥伴已就位，隨時可以開噴！', 'system');
         this.broadcastRoom();
         break;
       }
@@ -497,7 +497,7 @@ export class P2pMultiplayerEngine {
         if (room.players.size < 2) {
           this.sendToPlayer(actorId, {
             type: 'error',
-            message: '至少需要 2 名玩家！可以先點「補滿虛擬練習對手」立即開玩。',
+            message: '至少需要 2 名玩家！可以先點「加入虛擬夥伴」立即開玩。',
           });
           return;
         }
