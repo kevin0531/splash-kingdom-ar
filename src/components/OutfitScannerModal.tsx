@@ -71,6 +71,9 @@ export const OutfitScannerModal: React.FC<OutfitScannerModalProps> = ({
     return () => {
       active = false;
       stream?.getTracks().forEach((t) => t.stop());
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
     };
   }, [facing]);
 

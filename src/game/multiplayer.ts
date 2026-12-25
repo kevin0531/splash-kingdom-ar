@@ -1,4 +1,5 @@
 import type { ClientMessage, ServerMessage } from '../../shared/protocol';
+import { sanitizeServerMessage } from '../../shared/sanitize';
 import { P2pMultiplayerEngine } from './p2pRoomHost';
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected';
@@ -58,8 +59,9 @@ export class MultiplayerClient {
 
     ws.onmessage = (event) => {
       try {
-        const data = JSON.parse(String(event.data)) as ServerMessage;
-        this.onMessage(data);
+        const parsed = JSON.parse(String(event.data));
+        const safe = sanitizeServerMessage(parsed);
+        if (safe) this.onMessage(safe);
       } catch {
         // ignore malformed frames
       }

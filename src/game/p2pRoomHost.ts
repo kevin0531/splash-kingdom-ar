@@ -1,5 +1,6 @@
 import type { DataConnection, Peer } from 'peerjs';
 import {
+  BLASTERS,
   ClientMessage,
   FeedEvent,
   OutfitColor,
@@ -12,12 +13,14 @@ import {
 import {
   sanitizeAvatar,
   sanitizeBlaster,
-  sanitizeDamage,
+  sanitizeDurationSec,
   sanitizeMode,
   sanitizeName,
   sanitizeOutfit,
   sanitizePowerUp,
   sanitizeRoomCode,
+  sanitizeServerMessage,
+  sanitizeTargetId,
   sanitizeTeam,
 } from '../../shared/sanitize';
 
@@ -25,6 +28,9 @@ const MATCH_DURATION_SEC = 60;
 const MAX_HEARTS = 3;
 const SOAKED_RESPAWN_MS = 3000;
 const STAR_DURATION_MS = 8000;
+const HIT_COOLDOWN_MS = 110;
+const POWERUP_COOLDOWN_MS = 900;
+const MAX_GUEST_CONNS = 8;
 const PEER_PREFIX = 'sk-ar-v1-';
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const BOT_NAMES = ['浪花小隊員', '泡泡水手', '海星隊長', '彩虹水滴', '西瓜衝浪手', '陽光夥伴'];
@@ -68,6 +74,7 @@ export class P2pMultiplayerEngine {
   private tickTimer: number | null = null;
   private botTimer: number | null = null;
   private lastHitAt = new Map<string, number>();
+  private lastPowerUpAt = new Map<string, number>();
 
   private onMessage: (msg: ServerMessage) => void;
   private onStatus: (status: 'disconnected' | 'connecting' | 'connected') => void;
@@ -141,12 +148,78 @@ export class P2pMultiplayerEngine {
     this.room = null;
     this.role = 'idle';
     this.lastHitAt.clear();
+    this.lastPowerUpAt.clear();
     this.onStatus('disconnected');
   }
 
   private async loadPeerCtor(): Promise<typeof Peer> {
     const mod = await import('peerjs');
     return mod.Peer;
+  }
+
+  private async openHostPeer(code: string, retriesLeft: number): Promise<void> {
+    try {
+      const PeerCtor = await this.loadPeerCtor();
+      if (this.role !== 'host' || !this.room) return;
+      const peer = new PeerCtor(`${PEER_PREFIX}${code}`, { debug: 0 });
+      this.peer = peer;
+
+      peer.on('open', () => {
+        if (this.peer !== peer) return;
+        this.onStatus('connected');
+      });
+
+      peer.on('connection', (conn) => {
+        if (this.guestConns.size >= MAX_GUEST_CONNS) {
+          try {
+            conn.close();
+          } catch {
+            // ignore
+          }
+          return;
+        }
+        const guestId = randomId('pl');
+        let hasJoined = false;
+
+        conn.on('data', (raw) => {
+          if (!raw || typeof raw !== 'object') return;
+          const clientMsg = raw as ClientMessage;
+          if (clientMsg.type === 'join_room') {
+            if (hasJoined) return;
+            hasJoined = true;
+            this.handleGuestJoin(guestId, conn, clientMsg);
+          } else if (hasJoined) {
+            this.handleHostAction(guestId, clientMsg);
+          }
+        });
+        conn.on('close', () => {
+          this.handleGuestLeave(guestId);
+        });
+        conn.on('error', () => {
+          this.handleGuestLeave(guestId);
+        });
+      });
+
+      peer.on('error', (err: { type?: string }) => {
+        if (this.peer !== peer) return;
+        if (err?.type === 'unavailable-id' && retriesLeft > 0 && this.room) {
+          try {
+            peer.destroy();
+          } catch {
+            // ignore
+          }
+          const nextCode = generateRoomCode();
+          this.room.code = nextCode;
+          this.broadcastRoom();
+          void this.openHostPeer(nextCode, retriesLeft - 1);
+          return;
+        }
+        // Keep local room playable with bots even if cloud signaling is unreachable
+        this.onStatus('disconnected');
+      });
+    } catch {
+      this.onStatus('disconnected');
+    }
   }
 
   private async startAsHost(
@@ -197,45 +270,13 @@ export class P2pMultiplayerEngine {
       ],
     };
 
-    // Immediately open lobby for host so bots / setup work even while signaling connects
     this.onMessage({
       type: 'welcome',
       playerId: this.myPlayerId,
       room: this.toSnapshot(),
     });
 
-    try {
-      const PeerCtor = await this.loadPeerCtor();
-      const peer = new PeerCtor(`${PEER_PREFIX}${code}`, { debug: 0 });
-      this.peer = peer;
-
-      peer.on('open', () => {
-        this.onStatus('connected');
-      });
-
-      peer.on('connection', (conn) => {
-        const guestId = randomId('pl');
-        conn.on('data', (raw) => {
-          if (!raw || typeof raw !== 'object') return;
-          const clientMsg = raw as ClientMessage;
-          if (clientMsg.type === 'join_room') {
-            this.handleGuestJoin(guestId, conn, clientMsg);
-          } else {
-            this.handleHostAction(guestId, clientMsg);
-          }
-        });
-        conn.on('close', () => {
-          this.handleGuestLeave(guestId);
-        });
-      });
-
-      peer.on('error', () => {
-        // Keep local room playable with bots even if cloud signaling is unreachable
-        this.onStatus('disconnected');
-      });
-    } catch {
-      this.onStatus('disconnected');
-    }
+    await this.openHostPeer(code, 2);
   }
 
   private async joinAsGuest(
@@ -286,12 +327,12 @@ export class P2pMultiplayerEngine {
         });
 
         conn.on('data', (raw) => {
-          if (!raw || typeof raw !== 'object') return;
-          const serverMsg = raw as ServerMessage;
-          if (serverMsg.type === 'welcome') {
-            this.myPlayerId = serverMsg.playerId;
+          const safeMsg = sanitizeServerMessage(raw);
+          if (!safeMsg) return;
+          if (safeMsg.type === 'welcome') {
+            this.myPlayerId = safeMsg.playerId;
           }
-          this.onMessage(serverMsg);
+          this.onMessage(safeMsg);
         });
 
         conn.on('close', () => {
@@ -337,11 +378,11 @@ export class P2pMultiplayerEngine {
 
     const player: PlayerState = {
       id: guestId,
-      name: sanitizeName(msg.player.name, '水槍夥伴'),
-      avatar: sanitizeAvatar(msg.player.avatar, '🍄'),
+      name: sanitizeName(msg.player?.name, '水槍夥伴'),
+      avatar: sanitizeAvatar(msg.player?.avatar, '🍄'),
       team: this.pickBalancedTeam(),
-      outfit: sanitizeOutfit(msg.player.outfit),
-      blaster: sanitizeBlaster(msg.player.blaster),
+      outfit: sanitizeOutfit(msg.player?.outfit),
+      blaster: sanitizeBlaster(msg.player?.blaster),
       isHost: false,
       hearts: MAX_HEARTS,
       maxHearts: MAX_HEARTS,
@@ -367,6 +408,8 @@ export class P2pMultiplayerEngine {
 
   private handleGuestLeave(guestId: string): void {
     this.guestConns.delete(guestId);
+    this.lastHitAt.delete(guestId);
+    this.lastPowerUpAt.delete(guestId);
     if (!this.room) return;
     const leaving = this.room.players.get(guestId);
     if (!leaving) return;
@@ -401,11 +444,10 @@ export class P2pMultiplayerEngine {
 
       case 'set_duration': {
         if (actorId !== room.hostId || room.status === 'playing') return;
-        if ([45, 60, 90].includes(msg.durationSec)) {
-          room.durationSec = msg.durationSec;
-          room.remainingSec = msg.durationSec;
-          this.broadcastRoom();
-        }
+        const sec = sanitizeDurationSec(msg.durationSec, room.durationSec);
+        room.durationSec = sec;
+        room.remainingSec = sec;
+        this.broadcastRoom();
         break;
       }
 
@@ -466,19 +508,28 @@ export class P2pMultiplayerEngine {
       case 'report_hit': {
         const now = Date.now();
         const prevHit = this.lastHitAt.get(actorId) || 0;
-        if (now - prevHit < 110) return;
+        if (now - prevHit < HIT_COOLDOWN_MS) return;
         this.lastHitAt.set(actorId, now);
-        const target = room.players.get(msg.targetId);
+        const targetId = sanitizeTargetId(msg.targetId);
+        if (!targetId) return;
+        const target = room.players.get(targetId);
         if (!target) return;
-        this.applyHit(me, target, sanitizeDamage(msg.damage));
+        // Authoritative damage based on shooter's equipped blaster (prevents damage tampering)
+        const authDamage = BLASTERS[me.blaster]?.damage ?? 1;
+        this.applyHit(me, target, authDamage);
         break;
       }
 
       case 'use_powerup': {
         if (room.status !== 'playing') return;
+        const now = Date.now();
+        const prevPu = this.lastPowerUpAt.get(actorId) || 0;
+        if (now - prevPu < POWERUP_COOLDOWN_MS) return;
         const pUp = sanitizePowerUp(msg.powerUp);
         if (!pUp) return;
-        const now = Date.now();
+        this.lastPowerUpAt.set(actorId, now);
+        const targetId = sanitizeTargetId(msg.targetId);
+
         if (pUp === 'rainbow-star') {
           me.starUntil = now + STAR_DURATION_MS;
           this.pushFeed(`⭐ ${me.avatar} ${me.name} 吃到了無敵彩虹星！`, 'star');
@@ -497,7 +548,7 @@ export class P2pMultiplayerEngine {
             if (room.mode === 'team3v3' && p.team === me.team) return false;
             return true;
           });
-          const direct = msg.targetId ? opponents.find((o) => o.id === msg.targetId) : undefined;
+          const direct = targetId ? opponents.find((o) => o.id === targetId) : undefined;
           if (direct) {
             this.applyHit(me, direct, 2);
           } else {
@@ -512,8 +563,7 @@ export class P2pMultiplayerEngine {
             return true;
           });
           const target =
-            (msg.targetId ? opponents.find((o) => o.id === msg.targetId) : undefined) ||
-            opponents[0];
+            (targetId ? opponents.find((o) => o.id === targetId) : undefined) || opponents[0];
           if (target) {
             this.sendToPlayer(target.id, {
               type: 'soap_attack',

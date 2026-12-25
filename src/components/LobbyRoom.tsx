@@ -53,26 +53,22 @@ export const LobbyRoom: React.FC<LobbyRoomProps> = ({
   useEffect(() => {
     let active = true;
     async function buildJoinLink() {
-      let host = window.location.host;
-      const proto = window.location.protocol;
-      const basePath = window.location.pathname.endsWith('/')
-        ? window.location.pathname
-        : `${window.location.pathname}/`;
+      const targetUrl = new URL('./', window.location.href);
       if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
         try {
           const res = await fetch('/api/network');
           if (res.ok) {
             const info = (await res.json()) as { ips?: string[] };
             if (info.ips && info.ips.length > 0) {
-              const port = window.location.port ? `:${window.location.port}` : '';
-              host = `${info.ips[0]}${port}`;
+              targetUrl.hostname = info.ips[0];
             }
           }
         } catch {
           // fallback to current host
         }
       }
-      const url = `${proto}//${host}${basePath}?room=${room.code}`;
+      targetUrl.searchParams.set('room', room.code);
+      const url = targetUrl.toString();
       if (!active) return;
       setJoinUrl(url);
       try {

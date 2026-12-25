@@ -3,6 +3,34 @@ import type { BlasterId } from '../../shared/protocol';
 class ArcadeAudioEngine {
   private ctx: AudioContext | null = null;
   private muted = false;
+  private squirtNoiseBuf: AudioBuffer | null = null;
+  private hitNoiseBuf: AudioBuffer | null = null;
+
+  private getNoiseBuffer(kind: 'squirt' | 'hit'): AudioBuffer | null {
+    if (!this.ctx) return null;
+    if (kind === 'squirt') {
+      if (!this.squirtNoiseBuf) {
+        const size = Math.floor(this.ctx.sampleRate * 0.09);
+        const buf = this.ctx.createBuffer(1, size, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < size; i++) {
+          data[i] = (Math.random() * 2 - 1) * (1 - i / size);
+        }
+        this.squirtNoiseBuf = buf;
+      }
+      return this.squirtNoiseBuf;
+    }
+    if (!this.hitNoiseBuf) {
+      const size = Math.floor(this.ctx.sampleRate * 0.18);
+      const buf = this.ctx.createBuffer(1, size, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < size; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / size, 1.4);
+      }
+      this.hitNoiseBuf = buf;
+    }
+    return this.hitNoiseBuf;
+  }
 
   public isMuted(): boolean {
     return this.muted;
@@ -73,14 +101,10 @@ class ArcadeAudioEngine {
       return;
     }
 
-    // Classic hydro squirt: bubbly sweep + short noise splash
+    // Classic hydro squirt: bubbly sweep + cached noise splash
     this.tone(360, 740, 0.11, 'sine', 0.14);
-    const bufferSize = Math.floor(this.ctx.sampleRate * 0.09);
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
-    }
+    const buffer = this.getNoiseBuffer('squirt');
+    if (!buffer) return;
     const noise = this.ctx.createBufferSource();
     noise.buffer = buffer;
 
@@ -141,12 +165,8 @@ class ArcadeAudioEngine {
     this.tone(320, 120, 0.19, 'sawtooth', 0.16, 0);
     this.tone(540, 210, 0.22, 'sine', 0.2, 0.03);
 
-    const bufferSize = Math.floor(this.ctx.sampleRate * 0.18);
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.4);
-    }
+    const buffer = this.getNoiseBuffer('hit');
+    if (!buffer) return;
     const noise = this.ctx.createBufferSource();
     noise.buffer = buffer;
 

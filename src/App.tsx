@@ -45,7 +45,7 @@ export function App() {
   );
   const [joinCodeInput, setJoinCodeInput] = useState(() => {
     const params = new URLSearchParams(window.location.search);
-    return (params.get('room') || '').toUpperCase().slice(0, 6);
+    return (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
   });
 
   const [connStatus, setConnStatus] = useState<ConnectionStatus>('disconnected');
@@ -94,11 +94,17 @@ export function App() {
         setMyPlayerId(msg.playerId);
         setRoom(msg.room);
         setActiveMode(msg.room.mode);
-        setScreen(msg.room.status === 'playing' ? 'arena' : 'lobby');
+        if (msg.room.status === 'playing') {
+          setSummary(null);
+          setScreen('arena');
+        } else {
+          setScreen('lobby');
+        }
       } else if (msg.type === 'room_state') {
         setRoom(msg.room);
         setActiveMode(msg.room.mode);
         if (msg.room.status === 'playing') {
+          setSummary(null);
           setScreen('arena');
         }
       } else if (msg.type === 'hit_received') {
@@ -474,7 +480,9 @@ export function App() {
                     maxLength={6}
                     placeholder="例如 STAR"
                     aria-label="4 碼房間代碼"
-                    onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase())}
+                    onChange={(e) =>
+                      setJoinCodeInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+                    }
                   />
                   <button type="submit" className="arcade-btn btn-gold">
                     加入戰局

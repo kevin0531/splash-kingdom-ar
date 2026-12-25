@@ -198,14 +198,23 @@ export const ArArena: React.FC<ArArenaProps> = ({
     setBannerMsg(text);
   }, []);
 
-  const hitTimersRef = useRef<{ shake?: number; heart?: number; callout?: number }>({});
+  const hitTimersRef = useRef<{ shake?: number; heart?: number; callout?: number; defeat?: number }>({});
 
   useEffect(() => {
     const timers = hitTimersRef.current;
+    const stopHolding = () => setIsHoldingFire(false);
+    const onVisibility = () => {
+      if (document.hidden) setIsHoldingFire(false);
+    };
+    window.addEventListener('blur', stopHolding);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
+      window.removeEventListener('blur', stopHolding);
+      document.removeEventListener('visibilitychange', onVisibility);
       if (timers.shake) window.clearTimeout(timers.shake);
       if (timers.heart) window.clearTimeout(timers.heart);
       if (timers.callout) window.clearTimeout(timers.callout);
+      if (timers.defeat) window.clearTimeout(timers.defeat);
     };
   }, []);
 
@@ -285,6 +294,9 @@ export const ArArena: React.FC<ArArenaProps> = ({
           tint: tints[i % tints.length],
         });
       }
+      if (sim.lensDroplets.length > 28) {
+        sim.lensDroplets.splice(0, sim.lensDroplets.length - 28);
+      }
 
       // Also burst sparkling edge water drops inward
       for (let i = 0; i < 16; i++) {
@@ -300,6 +312,9 @@ export const ArArena: React.FC<ArArenaProps> = ({
           maxLife: 0.48,
           kind: 'drop',
         });
+      }
+      if (sim.particles.length > 140) {
+        sim.particles.splice(0, sim.particles.length - 140);
       }
     },
     [],
@@ -521,12 +536,12 @@ export const ArArena: React.FC<ArArenaProps> = ({
     return () => window.clearInterval(interval);
   }, [mode, cameraActive, useVirtualBackdrop, myPlayerId]);
 
-  // Solo mode match countdown timer so rounds never drag on!
+  // Solo mode match countdown timer so rounds never drag on (pauses while app is backgrounded)
   useEffect(() => {
     if (mode !== 'solo') return;
     const t = window.setInterval(() => {
       const sim = simRef.current;
-      if (sim.finished) return;
+      if (sim.finished || document.hidden) return;
       sim.soloRemainingSec = Math.max(0, sim.soloRemainingSec - 1);
       setSoloRemainingSec(sim.soloRemainingSec);
       if (sim.soloRemainingSec <= 0) {
@@ -629,13 +644,17 @@ export const ArArena: React.FC<ArArenaProps> = ({
           kind: i % 4 === 0 ? 'bubble' : 'drop',
         });
       }
+      if (sim.particles.length > 140) {
+        sim.particles.splice(0, sim.particles.length - 140);
+      }
     },
     [],
   );
 
   const pushPopText = useCallback(
     (x: number, y: number, text: string, color = '#FFD400', scale = 1) => {
-      simRef.current.popTexts.push({
+      const list = simRef.current.popTexts;
+      list.push({
         x,
         y,
         text,
@@ -644,6 +663,9 @@ export const ArArena: React.FC<ArArenaProps> = ({
         maxLife: 0.85,
         scale,
       });
+      if (list.length > 16) {
+        list.splice(0, list.length - 16);
+      }
     },
     [],
   );
@@ -873,6 +895,9 @@ export const ArArena: React.FC<ArArenaProps> = ({
         maxLife: 0.17,
         thick: blaster.id === 'pipe-cannon' ? 22 : blaster.id === 'bubble-rapid' ? 11 : 15,
       });
+      if (sim.streams.length > 12) {
+        sim.streams.splice(0, sim.streams.length - 12);
+      }
 
       if (!hitSomething) {
         spawnSplashBurst(tx, ty, '#7DF9FF', 6, false);
@@ -1170,7 +1195,7 @@ export const ArArena: React.FC<ArArenaProps> = ({
               );
               if (sim.soloHearts <= 0 && !sim.finished) {
                 sim.finished = true;
-                window.setTimeout(() => {
+                hitTimersRef.current.defeat = window.setTimeout(() => {
                   arcadeAudio.playVictory();
                   onExit({
                     mode: 'solo',

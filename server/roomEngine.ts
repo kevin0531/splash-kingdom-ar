@@ -3,6 +3,7 @@ import os from 'node:os';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import {
+  BLASTERS,
   ClientMessage,
   FeedEvent,
   OutfitColor,
@@ -15,12 +16,13 @@ import {
 import {
   sanitizeAvatar,
   sanitizeBlaster,
-  sanitizeDamage,
+  sanitizeDurationSec,
   sanitizeMode,
   sanitizeName,
   sanitizeOutfit,
   sanitizePowerUp,
   sanitizeRoomCode,
+  sanitizeTargetId,
   sanitizeTeam,
 } from '../shared/sanitize.ts';
 
@@ -39,6 +41,7 @@ interface ConnectedClient {
   roomCode: string | null;
   lastHitAt: number;
   lastPowerUpAt: number;
+  isAlive: boolean;
 }
 
 interface RoomInternal {
@@ -350,6 +353,26 @@ export function attachSplashMultiplayer(httpServer: http.Server): {
     maxPayload: MAX_WS_PAYLOAD_BYTES,
   });
 
+  // Heartbeat to reap sleeping/zombie mobile connections
+  const heartbeat = setInterval(() => {
+    for (const c of clients.values()) {
+      if (!c.isAlive) {
+        c.ws.terminate();
+        continue;
+      }
+      c.isAlive = false;
+      try {
+        c.ws.ping();
+      } catch {
+        c.ws.terminate();
+      }
+    }
+  }, 25000);
+
+  httpServer.on('close', () => {
+    clearInterval(heartbeat);
+  });
+
   httpServer.on('upgrade', (req, socket, head) => {
     const pathname = (req.url || '').split('?')[0];
     if (pathname !== '/ws') return;
@@ -366,8 +389,13 @@ export function attachSplashMultiplayer(httpServer: http.Server): {
       roomCode: null,
       lastHitAt: 0,
       lastPowerUpAt: 0,
+      isAlive: true,
     };
     clients.set(playerId, client);
+
+    ws.on('pong', () => {
+      client.isAlive = true;
+    });
 
     ws.on('message', (raw) => {
       let msg: ClientMessage;
@@ -501,12 +529,10 @@ export function attachSplashMultiplayer(httpServer: http.Server): {
         }
         case 'set_duration': {
           if (room.hostId !== playerId || room.status === 'playing') return;
-          const allowed = [45, 60, 90];
-          if (allowed.includes(msg.durationSec)) {
-            room.durationSec = msg.durationSec;
-            room.remainingSec = msg.durationSec;
-            broadcastRoom(room);
-          }
+          const sec = sanitizeDurationSec(msg.durationSec, room.durationSec);
+          room.durationSec = sec;
+          room.remainingSec = sec;
+          broadcastRoom(room);
           break;
         }
         case 'fill_bots': {
@@ -565,9 +591,12 @@ export function attachSplashMultiplayer(httpServer: http.Server): {
           const now = Date.now();
           if (now - client.lastHitAt < HIT_COOLDOWN_MS) return;
           client.lastHitAt = now;
-          const target = room.players.get(msg.targetId);
+          const targetId = sanitizeTargetId(msg.targetId);
+          if (!targetId) return;
+          const target = room.players.get(targetId);
           if (!target) return;
-          applyHit(room, me, target, sanitizeDamage(msg.damage));
+          const authDamage = BLASTERS[me.blaster]?.damage ?? 1;
+          applyHit(room, me, target, authDamage);
           break;
         }
         case 'use_powerup': {
@@ -577,6 +606,7 @@ export function attachSplashMultiplayer(httpServer: http.Server): {
           const pUp = sanitizePowerUp(msg.powerUp);
           if (!pUp) return;
           client.lastPowerUpAt = now;
+          const targetId = sanitizeTargetId(msg.targetId);
 
           if (pUp === 'rainbow-star') {
             me.starUntil = now + STAR_DURATION_MS;
@@ -596,8 +626,8 @@ export function attachSplashMultiplayer(httpServer: http.Server): {
               if (room.mode === 'team3v3' && p.team === me.team) return false;
               return true;
             });
-            if (msg.targetId) {
-              const direct = opponents.find((o) => o.id === msg.targetId);
+            if (targetId) {
+              const direct = opponents.find((o) => o.id === targetId);
               if (direct) applyHit(room, me, direct, 2);
             } else {
               for (const opp of opponents.slice(0, 2)) {
@@ -613,7 +643,7 @@ export function attachSplashMultiplayer(httpServer: http.Server): {
               return true;
             });
             const target =
-              (msg.targetId ? opponents.find((o) => o.id === msg.targetId) : undefined) ||
+              (targetId ? opponents.find((o) => o.id === targetId) : undefined) ||
               opponents[0];
             if (target) {
               const tc = clients.get(target.id);
